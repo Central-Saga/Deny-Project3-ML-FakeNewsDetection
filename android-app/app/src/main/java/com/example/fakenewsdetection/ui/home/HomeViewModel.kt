@@ -6,6 +6,7 @@ import com.example.fakenewsdetection.core.DispatcherProvider
 import com.example.fakenewsdetection.domain.ManageHistoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,13 @@ class HomeViewModel @Inject constructor(
 
     fun refreshSummary() {
         viewModelScope.launch(dispatchers.main) {
-            val count = runCatching { manageHistoryUseCase.loadAll().size }.getOrDefault(0)
+            val count = try {
+                manageHistoryUseCase.loadAll().size
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                0
+            }
             _uiState.value = HomeUiState.Ready(savedHistoryCount = count)
         }
     }

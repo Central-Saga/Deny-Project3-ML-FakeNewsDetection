@@ -6,7 +6,6 @@ import com.example.fakenewsdetection.robustness.DetectionUiState
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -57,7 +56,6 @@ class AuditConcurrencyAndStateTest {
 
         DetectionController(
             engine = engine,
-            workerExecutor = Executors.newFixedThreadPool(2),
             maxQueuedInferences = 2
         ).use { controller ->
             controller.submit("Input A", "Slow article A")
@@ -116,7 +114,6 @@ class AuditConcurrencyAndStateTest {
 
         DetectionController(
             engine = engine,
-            workerExecutor = Executors.newFixedThreadPool(3),
             maxConcurrentInferences = 1,
             maxQueuedInferences = 1
         ).use { controller ->
@@ -154,7 +151,6 @@ class AuditConcurrencyAndStateTest {
 
         DetectionController(
             engine = engine,
-            workerExecutor = Executors.newFixedThreadPool(2),
             maxQueuedInferences = 2
         ).use { controller ->
             controller.submit("A", "Content A")

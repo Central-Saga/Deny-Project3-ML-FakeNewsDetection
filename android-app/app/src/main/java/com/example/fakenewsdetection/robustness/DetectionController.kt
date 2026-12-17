@@ -2,13 +2,14 @@ package com.example.fakenewsdetection.robustness
 
 import com.example.fakenewsdetection.FakeNewsClassifier
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.ForkJoinPool
 import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 
 sealed interface DetectionUiState {
     data class Idle(val prompt: String = "Masukkan judul dan isi berita untuk dianalisis.") : DetectionUiState
@@ -44,8 +45,10 @@ sealed interface DetectionUiState {
  */
 class DetectionController(
     private val engine: NewsClassifierEngine,
-    private val workerExecutor: ExecutorService = Executors.newFixedThreadPool(2) { r ->
-        Thread(r, "Detection-Worker").apply { isDaemon = true }
+    private val taskSubmitter: (Runnable) -> Future<*> = { task ->
+        val futureTask = FutureTask(task, Unit)
+        ForkJoinPool.commonPool().execute(futureTask)
+        futureTask
     },
     val maxConcurrentInferences: Int = 1,
     val maxQueuedInferences: Int = 1,
@@ -174,7 +177,6 @@ class DetectionController(
                 inFlightFuture?.cancel(true)
                 inFlightFuture = null
             }
-            workerExecutor.shutdownNow()
         }
     }
 
@@ -204,74 +206,79 @@ class DetectionController(
 
         publish(DetectionUiState.Loading(requestId = reqId, activeInputKey = inputKey))
 
-        val future = workerExecutor.submit {
-            var permitAcquired = false
-            try {
-                inferencePermits.acquire()
-                permitAcquired = true
-                queuedInferences.decrementAndGet()
+        val future = taskSubmitter(
+            Runnable {
+                var permitAcquired = false
+                try {
+                    inferencePermits.acquire()
+                    permitAcquired = true
+                    queuedInferences.decrementAndGet()
 
-                if (closed.get() || activeRequestId.get() != reqId || Thread.currentThread().isInterrupted) {
-                    return@submit
-                }
+                    if (closed.get() || activeRequestId.get() != reqId || Thread.currentThread().isInterrupted) {
+                        return@Runnable
+                    }
 
-                val activeNow = activeInferences.incrementAndGet()
-                updatePeak(maxObservedActive, activeNow)
+                    val activeNow = activeInferences.incrementAndGet()
+                    updatePeak(maxObservedActive, activeNow)
 
-                val result = try {
-                    engine.predict(title, content)
-                } finally {
-                    activeInferences.decrementAndGet()
-                }
+                    val result = try {
+                        engine.predict(title, content)
+                    } finally {
+                        activeInferences.decrementAndGet()
+                    }
 
-                if (closed.get() || activeRequestId.get() != reqId || Thread.currentThread().isInterrupted) {
-                    return@submit
-                }
+                    if (closed.get() || activeRequestId.get() != reqId || Thread.currentThread().isInterrupted) {
+                        return@Runnable
+                    }
 
-                val labelText = when (result.label) {
-                    FakeNewsClassifier.LABEL_FAKE -> "FAKE NEWS"
-                    FakeNewsClassifier.LABEL_REAL -> "REAL NEWS"
-                    else -> "UNCERTAIN"
-                }
+                    val labelText = when (result.label) {
+                        FakeNewsClassifier.LABEL_FAKE -> "FAKE NEWS"
+                        FakeNewsClassifier.LABEL_REAL -> "REAL NEWS"
+                        else -> "UNCERTAIN"
+                    }
 
-                publish(
-                    DetectionUiState.Success(
-                        requestId = reqId,
-                        activeInputKey = inputKey,
-                        result = result,
-                        labelText = labelText,
-                        retryCount = retryAttempt
-                    )
-                )
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            } catch (t: Throwable) {
-                logger?.log("DetectionController", "Inference error: ${t.message}")
-                if (!closed.get() && activeRequestId.get() == reqId) {
-                    val canRetryNext = retryAttempt < maxRetries
                     publish(
-                        DetectionUiState.Error(
+                        DetectionUiState.Success(
                             requestId = reqId,
                             activeInputKey = inputKey,
-                            userMessage = UserErrorMapper.toSafeMessage(t),
-                            recoveryAction = if (canRetryNext) {
-                                "Tekan Coba Lagi untuk mengulang analisis."
-                            } else {
-                                "Batas percobaan ulang ($maxRetries) tercapai. Ubah input lalu coba lagi."
-                            },
-                            canRetry = canRetryNext,
+                            result = result,
+                            labelText = labelText,
                             retryCount = retryAttempt
                         )
                     )
-                }
-            } finally {
-                if (!permitAcquired) {
-                    queuedInferences.decrementAndGet()
-                } else {
-                    inferencePermits.release()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: InterruptedException) {
+                    // Clear interrupt status before returning worker thread to shared pool.
+                    Thread.interrupted()
+                } catch (t: Throwable) {
+                    logger?.log("DetectionController", "Inference error: ${t.message}")
+                    if (!closed.get() && activeRequestId.get() == reqId) {
+                        val canRetryNext = retryAttempt < maxRetries
+                        publish(
+                            DetectionUiState.Error(
+                                requestId = reqId,
+                                activeInputKey = inputKey,
+                                userMessage = UserErrorMapper.toSafeMessage(t),
+                                recoveryAction = if (canRetryNext) {
+                                    "Tekan Coba Lagi untuk mengulang analisis."
+                                } else {
+                                    "Batas percobaan ulang ($maxRetries) tercapai. Ubah input lalu coba lagi."
+                                },
+                                canRetry = canRetryNext,
+                                retryCount = retryAttempt
+                            )
+                        )
+                    }
+                } finally {
+                    if (!permitAcquired) {
+                        queuedInferences.decrementAndGet()
+                    } else {
+                        inferencePermits.release()
+                    }
                 }
             }
-        }
+        )
         inFlightFuture = future
         return future
     }
