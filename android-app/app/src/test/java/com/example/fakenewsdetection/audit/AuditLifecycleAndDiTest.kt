@@ -145,10 +145,10 @@ class AuditLifecycleAndDiTest {
             }
         }
         // Verify semantic contentDescriptions are declared in Compose screens
-        val mainSrc = java.io.File("src/main/java/com/example/fakenewsdetection/MainActivity.kt").readText()
-        assertTrue(mainSrc.contains("contentDescription = \"Input Judul Berita\""))
-        assertTrue(mainSrc.contains("contentDescription = \"Input Isi Berita\""))
-        assertTrue(mainSrc.contains("contentDescription = \"Analisis Berita\""))
+        val detectScreenSrc = java.io.File("src/main/java/com/example/fakenewsdetection/ui/detect/DetectScreen.kt").readText()
+        assertTrue(detectScreenSrc.contains("contentDescription = \"Input Judul Berita\""))
+        assertTrue(detectScreenSrc.contains("contentDescription = \"Input Isi Berita\""))
+        assertTrue(detectScreenSrc.contains("contentDescription = \"Analisis Berita\""))
     }
 
     @Test

@@ -94,9 +94,10 @@ class KotlinModernizationAuditTest {
             assertFalse("Legacy AppCompatActivity found in ${kt.name}", content.contains("AppCompatActivity"))
         }
 
-        val guideSrc = File(appDir, "src/main/java/com/example/fakenewsdetection/GuideActivity.kt").readText()
-        assertTrue("GuideActivity must use @Composable", guideSrc.contains("@Composable"))
-        assertTrue("GuideActivity must use setContent", guideSrc.contains("setContent {"))
+        val guideActivitySrc = File(appDir, "src/main/java/com/example/fakenewsdetection/GuideActivity.kt").readText()
+        val guideScreenSrc = File(appDir, "src/main/java/com/example/fakenewsdetection/ui/guide/GuideScreen.kt").readText()
+        assertTrue("GuideScreen must use @Composable", guideScreenSrc.contains("@Composable"))
+        assertTrue("GuideActivity must use setContent", guideActivitySrc.contains("setContent {"))
     }
 
     @Test
