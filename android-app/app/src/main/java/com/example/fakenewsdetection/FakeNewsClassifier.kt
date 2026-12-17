@@ -1,6 +1,7 @@
 package com.example.fakenewsdetection
 
 import android.content.Context
+import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -12,7 +13,7 @@ import java.util.zip.GZIPInputStream
 class FakeNewsClassifier internal constructor(
     private val assetReader: (String) -> String,
     private val onnxScorerProvider: () -> OnnxSvmScorer
-) : AutoCloseable {
+) : AutoCloseable, NewsClassifierEngine {
 
     constructor(context: Context) : this(
         assetReader = { fileName ->
@@ -409,7 +410,7 @@ class FakeNewsClassifier internal constructor(
     // Agar kode lama yang memanggil predict()
     // tetap bisa berjalan, sekarang diarahkan
     // ke auto language.
-    fun predict(
+    override fun predict(
         title: String,
         content: String
     ): PredictionResult {
