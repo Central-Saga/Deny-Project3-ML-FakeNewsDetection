@@ -52,11 +52,7 @@ class HomeActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(
-    onOpenDetection: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenGuide: () -> Unit
-) {
+fun HomeScreen(onOpenDetection: () -> Unit, onOpenHistory: () -> Unit, onOpenGuide: () -> Unit) {
     Scaffold(
         bottomBar = {
             FakeNewsBottomBar(
@@ -131,11 +127,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeMenuCard(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
+private fun HomeMenuCard(title: String, subtitle: String, onClick: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(20.dp),

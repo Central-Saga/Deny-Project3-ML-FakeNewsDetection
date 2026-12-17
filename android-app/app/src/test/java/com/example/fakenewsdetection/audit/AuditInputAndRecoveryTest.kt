@@ -9,16 +9,16 @@ import com.example.fakenewsdetection.robustness.InputValidationResult
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import com.example.fakenewsdetection.robustness.NewsInputValidator
 import com.example.fakenewsdetection.robustness.UserErrorMapper
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class AuditInputAndRecoveryTest {
 
@@ -54,7 +54,7 @@ class AuditInputAndRecoveryTest {
                 FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 1.9, FakeNewsClassifier.ModelLanguage.ENGLISH)
         }
         DetectionController(engine).use { controller ->
-            controller.submit(valid.title, valid.content)!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit(valid.title, valid.content)).get(5, TimeUnit.SECONDS)
             assertTrue(controller.state is DetectionUiState.Success)
         }
     }
@@ -82,7 +82,7 @@ class AuditInputAndRecoveryTest {
             controller.reset() // neutral reset clears error cleanly
             assertTrue(controller.state is DetectionUiState.Idle)
 
-            controller.submit("Clean Title", "Clean Content")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Clean Title", "Clean Content")).get(5, TimeUnit.SECONDS)
             assertTrue(controller.state is DetectionUiState.Success)
         }
     }
@@ -108,7 +108,7 @@ class AuditInputAndRecoveryTest {
             val duplicate = controller.submit("Same Title", "Same Content")
             assertEquals("Duplicate submit for active input must return existing future", first, duplicate)
             release.countDown()
-            first!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(first).get(5, TimeUnit.SECONDS)
 
             assertEquals("Duplicate click must trigger only 1 inference", 1, calls.get())
             assertTrue(controller.state is DetectionUiState.Success)
@@ -144,10 +144,10 @@ class AuditInputAndRecoveryTest {
             }
         }
         DetectionController(engine).use { controller ->
-            controller.submit("First", "Failing body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("First", "Failing body")).get(5, TimeUnit.SECONDS)
             assertTrue(controller.state is DetectionUiState.Error)
 
-            controller.submit("Second", "Recovered body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Second", "Recovered body")).get(5, TimeUnit.SECONDS)
             val st = controller.state as DetectionUiState.Success
             assertEquals("REAL NEWS", st.labelText)
             assertEquals("Second|Recovered body", st.activeInputKey)
@@ -160,17 +160,17 @@ class AuditInputAndRecoveryTest {
         val engine = object : NewsClassifierEngine {
             override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
                 if (attempts.incrementAndGet() == 1) {
-                    throw IllegalStateException("temporary failure")
+                    error("temporary failure")
                 }
                 return FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 1.3, FakeNewsClassifier.ModelLanguage.ENGLISH)
             }
         }
         DetectionController(engine, maxRetries = 2).use { controller ->
-            controller.submit("Retry Title", "Retry Body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Retry Title", "Retry Body")).get(5, TimeUnit.SECONDS)
             assertEquals(1, attempts.get())
             assertTrue((controller.state as DetectionUiState.Error).canRetry)
 
-            controller.retry()!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.retry()).get(5, TimeUnit.SECONDS)
             assertEquals("One retry action must trigger exactly one new attempt", 2, attempts.get())
             assertTrue(controller.state is DetectionUiState.Success)
         }
@@ -186,9 +186,9 @@ class AuditInputAndRecoveryTest {
             }
         }
         DetectionController(engine, maxRetries = 2).use { controller ->
-            controller.submit("Fail", "Always fails")!!.get(5, TimeUnit.SECONDS) // attempt 1 (retryCount=0)
-            controller.retry()!!.get(5, TimeUnit.SECONDS)                         // attempt 2 (retryCount=1)
-            controller.retry()!!.get(5, TimeUnit.SECONDS)                         // attempt 3 (retryCount=2 == maxRetries)
+            requireNotNull(controller.submit("Fail", "Always fails")).get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.retry()).get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.retry()).get(5, TimeUnit.SECONDS)
 
             val st = controller.state as DetectionUiState.Error
             assertFalse("Retry must stop at maxRetries", st.canRetry)
@@ -218,7 +218,7 @@ class AuditInputAndRecoveryTest {
 
             val f2 = controller.submit("Current", "New text")
             allowFirstComplete.countDown()
-            f2!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(f2).get(5, TimeUnit.SECONDS)
 
             val err = controller.state as DetectionUiState.Error
             assertEquals("Current|New text", err.activeInputKey)
@@ -229,7 +229,10 @@ class AuditInputAndRecoveryTest {
     @Test
     fun audit_AND_12_08() {
         val errors = listOf(
-            IOException("java.io.FileNotFoundException: /data/user/0/com.example.fakenewsdetection/files/model.onnx at com.example.Main.run(Main.kt:42)"),
+            IOException(
+                "java.io.FileNotFoundException: /data/user/0/com.example.fakenewsdetection/files/model.onnx " +
+                    "at com.example.Main.run(Main.kt:42)"
+            ),
             SecurityException("Permission denied on /storage/emulated/0/Download/secret.txt"),
             RuntimeException("NullPointerException at C:\\Users\\Acer\\secret\\file.kt:99")
         )
@@ -253,7 +256,7 @@ class AuditInputAndRecoveryTest {
         }
         DetectionController(offlineEngine).use { controller ->
             assertTrue(controller.isOfflineOnly)
-            controller.submit("Offline headline", "Offline local inference body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Offline headline", "Offline local inference body")).get(5, TimeUnit.SECONDS)
             val success = controller.state as DetectionUiState.Success
             assertEquals("FAKE NEWS", success.labelText)
         }

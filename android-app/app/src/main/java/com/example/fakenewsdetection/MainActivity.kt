@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 val startMs = SystemClock.elapsedRealtime()
                 val loadedClassifier = FakeNewsClassifier(applicationContext)
                 val elapsedMs = SystemClock.elapsedRealtime() - startMs
-                diagnosticLogger.log("MainActivity", "Model vocabulary/IDF dimuat dalam ${elapsedMs} ms")
+                diagnosticLogger.log("MainActivity", "Model vocabulary/IDF dimuat dalam $elapsedMs ms")
                 classifier = loadedClassifier
 
                 runOnUiThread {

@@ -17,27 +17,20 @@ sealed interface NavigationResult {
 /**
  * Proyeksi ringkasan publik tanpa membocorkan konten privat mentah (AND-09.08).
  */
-data class PublicDetectionSummary(
-    val id: Long,
-    val prediction: String,
-    val timestamp: Long
-) {
+data class PublicDetectionSummary(val id: Long, val prediction: String, val timestamp: Long) {
     companion object {
-        fun from(record: DetectionHistory): PublicDetectionSummary =
-            PublicDetectionSummary(
-                id = record.id,
-                prediction = record.prediction,
-                timestamp = record.timestamp
-            )
+        fun from(record: DetectionHistory): PublicDetectionSummary = PublicDetectionSummary(
+            id = record.id,
+            prediction = record.prediction,
+            timestamp = record.timestamp
+        )
     }
 }
 
 /**
  * Router navigasi & back-stack aman (AND-09.03, AND-09.04, AND-09.07).
  */
-class SafeNavigationRouter(
-    initialRoute: AppRoute = AppRoute.HOME
-) {
+class SafeNavigationRouter(initialRoute: AppRoute = AppRoute.HOME) {
     private val backStack = ArrayDeque<AppRoute>().apply { addLast(initialRoute) }
 
     val currentRoute: AppRoute

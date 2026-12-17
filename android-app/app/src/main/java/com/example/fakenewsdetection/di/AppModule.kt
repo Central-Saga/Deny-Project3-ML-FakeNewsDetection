@@ -19,9 +19,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideLocalHistoryManager(
-        @ApplicationContext context: Context
-    ): LocalHistoryManager = LocalHistoryManager(context)
+    fun provideLocalHistoryManager(@ApplicationContext context: Context): LocalHistoryManager = LocalHistoryManager(context)
 
     @Provides
     @Singleton
@@ -30,6 +28,5 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSafeNavigationRouter(): SafeNavigationRouter =
-        SafeNavigationRouter(initialRoute = AppRoute.HOME)
+    fun provideSafeNavigationRouter(): SafeNavigationRouter = SafeNavigationRouter(initialRoute = AppRoute.HOME)
 }

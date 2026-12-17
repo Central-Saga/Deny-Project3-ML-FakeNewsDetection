@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 // ---------------------------------------------------------------------------
@@ -33,6 +35,25 @@ val hasReleaseSigning: Boolean = keystorePropertiesFile != null &&
 
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
+ktlint {
+    android.set(true)
+    ignoreFailures.set(false)
+    filter {
+        exclude("**/generated/**")
+        exclude("**/build/**")
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    autoCorrect = false
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    source.setFrom(files("src/main/java", "src/test/java"))
 }
 
 android {
@@ -114,19 +135,23 @@ gradle.taskGraph.whenReady {
         val name = task.name
         name.equals("assembleRelease", ignoreCase = true) ||
             name.equals("bundleRelease", ignoreCase = true) ||
-            name.endsWith("Release", ignoreCase = false) && task.project.name == "app" && !name.contains("UnitTest") && !name.contains("AndroidTest") && !name.contains("lint", ignoreCase = true)
+            name.endsWith("Release", ignoreCase = false) &&
+            task.project.name == "app" &&
+            !name.contains("UnitTest") &&
+            !name.contains("AndroidTest") &&
+            !name.contains("lint", ignoreCase = true)
     }
 
     if (releaseRequested && !hasReleaseSigning) {
         throw GradleException(
             "\n[GAGAL] Konfigurasi rilis tidak lengkap!\n" +
-            "Untuk melakukan build release, file 'keystore.properties' diperlukan agar APK ditandatangani.\n" +
-            "Langkah penyelesaian:\n" +
-            "  1. Salin 'keystore.properties.example' menjadi 'keystore.properties'.\n" +
-            "  2. Buat keystore bila belum ada:\n" +
-            "     keytool -genkeypair -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias release-key\n" +
-            "  3. Isi storeFile, storePassword, keyAlias, dan keyPassword di 'keystore.properties'.\n" +
-            "Catatan: Untuk build lokal pengembangan, gunakan './gradlew assembleDebug'.\n"
+                "Untuk melakukan build release, file 'keystore.properties' diperlukan agar APK ditandatangani.\n" +
+                "Langkah penyelesaian:\n" +
+                "  1. Salin 'keystore.properties.example' menjadi 'keystore.properties'.\n" +
+                "  2. Buat keystore bila belum ada:\n" +
+                "     keytool -genkeypair -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias release-key\n" +
+                "  3. Isi storeFile, storePassword, keyAlias, dan keyPassword di 'keystore.properties'.\n" +
+                "Catatan: Untuk build lokal pengembangan, gunakan './gradlew assembleDebug'.\n"
         )
     }
 }

@@ -1,15 +1,12 @@
 
 package com.example.fakenewsdetection
 
-import android.content.Context
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import android.content.Context
 import java.nio.FloatBuffer
 
-class OnnxSvmScorer internal constructor(
-    modelBytesEn: ByteArray,
-    modelBytesId: ByteArray
-) : AutoCloseable {
+class OnnxSvmScorer internal constructor(modelBytesEn: ByteArray, modelBytesId: ByteArray) : AutoCloseable {
 
     constructor(context: Context) : this(
         modelBytesEn = context.assets.open("fake_news_model_en_v13.onnx")
@@ -23,11 +20,7 @@ class OnnxSvmScorer internal constructor(
     private val englishSession = environment.createSession(modelBytesEn)
     private val indonesianSession = environment.createSession(modelBytesId)
 
-    fun scoreEnglish(
-        wordTfidf: FloatArray,
-        charTfidf: FloatArray
-    ): Double {
-
+    fun scoreEnglish(wordTfidf: FloatArray, charTfidf: FloatArray): Double {
         require(wordTfidf.size == 100000)
         require(charTfidf.size == 50000)
 
@@ -52,7 +45,7 @@ class OnnxSvmScorer internal constructor(
 
                     @Suppress("UNCHECKED_CAST")
                     val output = result[0].value
-                            as Array<FloatArray>
+                        as Array<FloatArray>
 
                     return output[0][0].toDouble()
                 }
@@ -60,10 +53,7 @@ class OnnxSvmScorer internal constructor(
         }
     }
 
-    fun scoreIndonesian(
-        tfidf: FloatArray
-    ): Double {
-
+    fun scoreIndonesian(tfidf: FloatArray): Double {
         require(tfidf.size == 100000)
 
         OnnxTensor.createTensor(
@@ -78,7 +68,7 @@ class OnnxSvmScorer internal constructor(
 
                 @Suppress("UNCHECKED_CAST")
                 val output = result[0].value
-                        as Array<FloatArray>
+                    as Array<FloatArray>
 
                 return output[0][0].toDouble()
             }

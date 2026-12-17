@@ -3,12 +3,12 @@ package com.example.fakenewsdetection
 import com.example.fakenewsdetection.FakeNewsClassifier.Companion.LABEL_FAKE
 import com.example.fakenewsdetection.FakeNewsClassifier.Companion.LABEL_REAL
 import com.example.fakenewsdetection.FakeNewsClassifier.Companion.LABEL_UNCERTAIN
+import kotlin.math.ln
+import kotlin.math.sqrt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.ln
-import kotlin.math.sqrt
 
 /**
  * Unit test murni untuk [TextPreprocessor] — tidak butuh asset, ONNX, maupun

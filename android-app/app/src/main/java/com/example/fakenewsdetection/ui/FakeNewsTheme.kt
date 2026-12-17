@@ -36,10 +36,7 @@ fun FakeNewsTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun FakeNewsBottomBar(
-    currentRoute: AppRoute,
-    onNavigate: (AppRoute) -> Unit
-) {
+fun FakeNewsBottomBar(currentRoute: AppRoute, onNavigate: (AppRoute) -> Unit) {
     val items = listOf(
         AppRoute.HOME to "Beranda",
         AppRoute.DETECT to "Deteksi",

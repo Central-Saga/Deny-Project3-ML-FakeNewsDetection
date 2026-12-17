@@ -13,9 +13,7 @@ data class DetectionHistory(
     val timestamp: Long
 )
 
-class LocalHistoryManager(
-    context: Context
-) {
+class LocalHistoryManager(context: Context) {
 
     companion object {
         private const val PREF_NAME =
@@ -38,13 +36,7 @@ class LocalHistoryManager(
     // SIMPAN RIWAYAT
     // =========================================================
 
-    fun saveHistory(
-        title: String,
-        content: String,
-        prediction: String,
-        score: Double
-    ) {
-
+    fun saveHistory(title: String, content: String, prediction: String, score: Double) {
         val oldHistory =
             getHistory()
 
@@ -83,9 +75,7 @@ class LocalHistoryManager(
     // AMBIL SEMUA RIWAYAT
     // =========================================================
 
-    fun getHistory():
-            List<DetectionHistory> {
-
+    fun getHistory(): List<DetectionHistory> {
         val jsonString =
             preferences.getString(
                 KEY_HISTORY,
@@ -94,7 +84,6 @@ class LocalHistoryManager(
                 ?: return emptyList()
 
         return try {
-
             val jsonArray =
                 JSONArray(
                     jsonString
@@ -106,7 +95,6 @@ class LocalHistoryManager(
             for (
             index in 0 until jsonArray.length()
             ) {
-
                 val item =
                     jsonArray
                         .getJSONObject(
@@ -116,44 +104,42 @@ class LocalHistoryManager(
                 historyList.add(
                     DetectionHistory(
                         id =
-                            item.optLong(
-                                "id"
-                            ),
+                        item.optLong(
+                            "id"
+                        ),
 
                         title =
-                            item.optString(
-                                "title"
-                            ),
+                        item.optString(
+                            "title"
+                        ),
 
                         content =
-                            item.optString(
-                                "content"
-                            ),
+                        item.optString(
+                            "content"
+                        ),
 
                         prediction =
-                            item.optString(
-                                "prediction"
-                            ),
+                        item.optString(
+                            "prediction"
+                        ),
 
                         score =
-                            item.optDouble(
-                                "score"
-                            ),
+                        item.optDouble(
+                            "score"
+                        ),
 
                         timestamp =
-                            item.optLong(
-                                "timestamp"
-                            )
+                        item.optLong(
+                            "timestamp"
+                        )
                     )
                 )
             }
 
             historyList
-
         } catch (
             exception: Exception
         ) {
-
             emptyList()
         }
     }
@@ -162,10 +148,7 @@ class LocalHistoryManager(
     // HAPUS SATU RIWAYAT
     // =========================================================
 
-    fun deleteHistory(
-        id: Long
-    ) {
-
+    fun deleteHistory(id: Long) {
         val updated =
             getHistory()
                 .filter {
@@ -182,7 +165,6 @@ class LocalHistoryManager(
     // =========================================================
 
     fun clearHistory() {
-
         preferences
             .edit()
             .remove(
@@ -195,16 +177,11 @@ class LocalHistoryManager(
     // SAVE LIST
     // =========================================================
 
-    private fun saveList(
-        history:
-        List<DetectionHistory>
-    ) {
-
+    private fun saveList(history: List<DetectionHistory>) {
         val jsonArray =
             JSONArray()
 
         history.forEach {
-
             val jsonObject =
                 JSONObject()
 
