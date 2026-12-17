@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "random_seed": 42,
+  "columns": [
+    "id",
+    "label",
+    "sha256",
+    "group",
+    "template"
+  ],
+  "contract_labels": [
+    "FAKE",
+    "REAL"
+  ],
+  "near_duplicate_policy": {
+    "method": "word_3gram_jaccard",
+    "threshold": 0.85,
+    "candidates_detected_and_resolved": 2,
+    "cross_split_near_duplicates_remaining": 0
+  },
+  "splits": {
+    "train": {
+      "path": "data/splits/train.csv",
+      "num_rows": 120,
+      "class_counts": {
+        "FAKE": 60,
+        "REAL": 60
+      },
+      "sha256": "f406c0f8846c23f0ba3e0e1dbd34563a388ce8a991c273b24deaf466e099215f"
+    },
+    "val": {
+      "path": "data/splits/val.csv",
+      "num_rows": 40,
+      "class_counts": {
+        "FAKE": 20,
+        "REAL": 20
+      },
+      "sha256": "eb6b6185bd0c60b6cd7521050d0bdc6555f08a4d31f7dc114f7de6d1bc6c2ed1"
+    },
+    "test": {
+      "path": "data/splits/test.csv",
+      "num_rows": 60,
+      "class_counts": {
+        "FAKE": 30,
+        "REAL": 30
+      },
+      "sha256": "29ddbc94837733ee63950268f453ad2717ba6d55bae7090b9f1f5f68171ba17c"
+    }
+  },
+  "cross_split_overlaps": {
+    "id": 0,
+    "sha256": 0,
+    "group": 0,
+    "template": 0,
+    "near_duplicate": 0,
+    "golden_sha256_overlap_with_train_val": 0
+  }
+}
