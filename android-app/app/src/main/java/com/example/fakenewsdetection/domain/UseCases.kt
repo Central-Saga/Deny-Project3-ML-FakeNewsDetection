@@ -1,6 +1,7 @@
 package com.example.fakenewsdetection.domain
 
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
 object DomainInputValidator {
@@ -25,13 +26,17 @@ class ClassifyNewsUseCase @Inject constructor(
 ) {
     suspend fun execute(title: String, content: String): NewsClassification {
         val result = newsAnalysisRepository.analyzeNews(title = title, content = content)
-        runCatching {
+        try {
             historyRepository.saveRecord(
                 title = title,
                 content = content,
                 prediction = result.displayLabel,
                 score = result.score
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // History persistence failure must not break classification display.
         }
         return result
     }

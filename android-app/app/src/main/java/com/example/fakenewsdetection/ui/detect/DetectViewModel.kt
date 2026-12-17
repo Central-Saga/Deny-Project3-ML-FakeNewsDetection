@@ -9,6 +9,7 @@ import com.example.fakenewsdetection.domain.DomainInputValidator
 import com.example.fakenewsdetection.domain.DomainValidationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -83,6 +84,8 @@ class DetectViewModel @Inject constructor(
                     content = content,
                     result = classification
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = DetectUiState.Error(
                     title = title,
