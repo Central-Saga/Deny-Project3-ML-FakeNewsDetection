@@ -4,6 +4,9 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
 
 // ---------------------------------------------------------------------------
@@ -27,6 +30,10 @@ val hasReleaseSigning: Boolean = keystorePropertiesFile != null &&
     !keystoreProperties.getProperty("storePassword").isNullOrBlank() &&
     !keystoreProperties.getProperty("keyAlias").isNullOrBlank() &&
     !keystoreProperties.getProperty("keyPassword").isNullOrBlank()
+
+kotlin {
+    jvmToolchain(17)
+}
 
 android {
     namespace = "com.example.fakenewsdetection"
@@ -80,14 +87,18 @@ android {
         }
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     androidResources {
         // Hindari kompresi ganda pada artefak model biner/GZIP di dalam APK
         noCompress += listOf("gz", "onnx")
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     testOptions {
@@ -122,19 +133,28 @@ gradle.taskGraph.whenReady {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
     implementation(libs.material)
-    implementation(libs.androidx.activity)
-    implementation(libs.androidx.constraintlayout)
 
     // ONNX Runtime untuk inferensi model ML di Android
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.0")
+    implementation(libs.onnxruntime.android)
+
+    // Hilt DI dengan KSP
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
-    testImplementation("org.json:json:20240303")
-    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.31.0")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test:core:1.6.1")
+    testImplementation(libs.org.json)
+    testImplementation(libs.onnxruntime.jvm)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
