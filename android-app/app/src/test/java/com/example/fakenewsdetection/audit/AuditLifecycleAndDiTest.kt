@@ -13,6 +13,10 @@ import com.example.fakenewsdetection.robustness.FailureReason
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import com.example.fakenewsdetection.robustness.ReadResult
 import com.example.fakenewsdetection.robustness.RedactingDiagnosticLogger
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,10 +25,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.ByteArrayInputStream
-import java.io.IOException
-import java.io.InputStream
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -46,18 +46,15 @@ class AuditLifecycleAndDiTest {
     @Test
     fun audit_AND_02_10() {
         val fakeEngine = object : NewsClassifierEngine {
-            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
-                return FakeNewsClassifier.PredictionResult(
-                    label = FakeNewsClassifier.LABEL_REAL,
-                    score = 1.75,
-                    language = FakeNewsClassifier.ModelLanguage.ENGLISH
-                )
-            }
+            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = FakeNewsClassifier.PredictionResult(
+                label = FakeNewsClassifier.LABEL_REAL,
+                score = 1.75,
+                language = FakeNewsClassifier.ModelLanguage.ENGLISH
+            )
         }
         DetectionController(fakeEngine).use { controller ->
-            val future = controller.submit("Budget bill passed", "Lawmakers approved the annual federal budget.")
-            assertNotNull(future)
-            future!!.get(5, TimeUnit.SECONDS)
+            val future = requireNotNull(controller.submit("Budget bill passed", "Lawmakers approved the annual federal budget."))
+            future.get(5, TimeUnit.SECONDS)
 
             val st = controller.state
             assertTrue("Expected Success state without Activity/ONNX", st is DetectionUiState.Success)
@@ -120,16 +117,14 @@ class AuditLifecycleAndDiTest {
     fun audit_AND_04_10() {
         val sentinelScore = -9.8765
         val sentinelFake = object : NewsClassifierEngine {
-            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
-                return FakeNewsClassifier.PredictionResult(
-                    label = FakeNewsClassifier.LABEL_FAKE,
-                    score = sentinelScore,
-                    language = FakeNewsClassifier.ModelLanguage.ENGLISH
-                )
-            }
+            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = FakeNewsClassifier.PredictionResult(
+                label = FakeNewsClassifier.LABEL_FAKE,
+                score = sentinelScore,
+                language = FakeNewsClassifier.ModelLanguage.ENGLISH
+            )
         }
         DetectionController(sentinelFake).use { controller ->
-            controller.submit("Sentinel title", "Sentinel content body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Sentinel title", "Sentinel content body")).get(5, TimeUnit.SECONDS)
             val success = controller.state as DetectionUiState.Success
             assertEquals(sentinelScore, success.result.score, 1e-9)
             assertEquals(FakeNewsClassifier.LABEL_FAKE, success.result.label)
@@ -143,9 +138,10 @@ class AuditLifecycleAndDiTest {
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             scenario.onActivity { activity ->
                 val contentRoot = activity.findViewById<ViewGroup>(android.R.id.content)
-                val composeView = contentRoot.getChildAt(0) as? ComposeView
-                assertNotNull("ComposeView must be attached for accessibility tree", composeView)
-                assertTrue("ComposeView must be visible and important for accessibility", composeView!!.isImportantForAccessibility)
+                val composeView = requireNotNull(contentRoot.getChildAt(0) as? ComposeView) {
+                    "ComposeView must be attached for accessibility tree"
+                }
+                assertTrue("ComposeView must be visible and important for accessibility", composeView.isImportantForAccessibility)
             }
         }
         // Verify semantic contentDescriptions are declared in Compose screens

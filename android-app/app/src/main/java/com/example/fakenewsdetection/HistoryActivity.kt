@@ -105,12 +105,7 @@ class HistoryActivity : ComponentActivity() {
 }
 
 @Composable
-fun HistoryScreen(
-    history: List<DetectionHistory>,
-    onDeleteItem: (Long) -> Unit,
-    onClearAll: () -> Unit,
-    onNavigate: (AppRoute) -> Unit
-) {
+fun HistoryScreen(history: List<DetectionHistory>, onDeleteItem: (Long) -> Unit, onClearAll: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     Scaffold(
         bottomBar = {
             FakeNewsBottomBar(
@@ -191,10 +186,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun HistoryCard(
-    item: DetectionHistory,
-    onDelete: () -> Unit
-) {
+private fun HistoryCard(item: DetectionHistory, onDelete: () -> Unit) {
     val badgeColor = when (item.prediction.uppercase(Locale.ROOT)) {
         "REAL NEWS" -> Color(0xFF15803D)
         "FAKE NEWS" -> Color(0xFFC62828)

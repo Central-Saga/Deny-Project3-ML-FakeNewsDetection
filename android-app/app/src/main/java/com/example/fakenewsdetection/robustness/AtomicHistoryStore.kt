@@ -1,11 +1,11 @@
 package com.example.fakenewsdetection.robustness
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class PersistedHistoryRecord(
     val id: Long,
@@ -108,10 +108,7 @@ class AtomicHistoryStore(
         }
     }
 
-    fun save(
-        record: PersistedHistoryRecord,
-        derivedContent: ByteArray? = null
-    ): StorageResult<PersistedHistoryRecord> {
+    fun save(record: PersistedHistoryRecord, derivedContent: ByteArray? = null): StorageResult<PersistedHistoryRecord> {
         if (!permissionChecker()) {
             return StorageResult.Failure(
                 userMessage = "Izin penyimpanan lokal ditolak.",
@@ -182,34 +179,32 @@ class AtomicHistoryStore(
         return JSONObject(raw).optInt("schemaVersion", 1)
     }
 
-    private fun persistAll(records: List<PersistedHistoryRecord>): StorageResult<Unit> {
-        return try {
-            val arr = JSONArray()
-            for (r in records) {
-                val obj = JSONObject()
-                    .put("id", r.id)
-                    .put("title", r.title)
-                    .put("content", r.content)
-                    .put("prediction", r.prediction)
-                    .put("score", r.score)
-                    .put("timestamp", r.timestamp)
-                    .put("language", r.language)
-                if (r.derivedFileName != null) {
-                    obj.put("derivedFileName", r.derivedFileName)
-                }
-                arr.put(obj)
+    private fun persistAll(records: List<PersistedHistoryRecord>): StorageResult<Unit> = try {
+        val arr = JSONArray()
+        for (r in records) {
+            val obj = JSONObject()
+                .put("id", r.id)
+                .put("title", r.title)
+                .put("content", r.content)
+                .put("prediction", r.prediction)
+                .put("score", r.score)
+                .put("timestamp", r.timestamp)
+                .put("language", r.language)
+            if (r.derivedFileName != null) {
+                obj.put("derivedFileName", r.derivedFileName)
             }
-            val envelope = JSONObject()
-                .put("schemaVersion", CURRENT_SCHEMA_VERSION)
-                .put("records", arr)
-            atomicWriter(storeFile, envelope.toString(2).toByteArray(StandardCharsets.UTF_8))
-            StorageResult.Success(Unit)
-        } catch (e: Exception) {
-            StorageResult.Failure(
-                userMessage = UserErrorMapper.toSafeMessage(e),
-                nextAction = "Data lama tetap aman; coba simpan ulang setelah ruang penyimpanan tersedia."
-            )
+            arr.put(obj)
         }
+        val envelope = JSONObject()
+            .put("schemaVersion", CURRENT_SCHEMA_VERSION)
+            .put("records", arr)
+        atomicWriter(storeFile, envelope.toString(2).toByteArray(StandardCharsets.UTF_8))
+        StorageResult.Success(Unit)
+    } catch (e: Exception) {
+        StorageResult.Failure(
+            userMessage = UserErrorMapper.toSafeMessage(e),
+            nextAction = "Data lama tetap aman; coba simpan ulang setelah ruang penyimpanan tersedia."
+        )
     }
 
     private fun parseRecordsArray(array: JSONArray): List<PersistedHistoryRecord> {

@@ -191,11 +191,7 @@ object TextPreprocessor {
     // TF-IDF — sublinear_tf + L2 (sesuai TfidfVectorizer)
     // =========================================================
 
-    fun tfidfVector(
-        counts: Map<String, Int>,
-        vocabulary: Map<String, Int>,
-        idf: DoubleArray
-    ): FloatArray {
+    fun tfidfVector(counts: Map<String, Int>, vocabulary: Map<String, Int>, idf: DoubleArray): FloatArray {
         val raw = DoubleArray(idf.size)
         var normSquared = 0.0
 
@@ -220,13 +216,12 @@ object TextPreprocessor {
      * English v1.3 (3 arah). Sama dengan evaluate.py: `abs(score) < threshold`
      * → UNCERTAIN. Skor TEPAT di ±threshold dianggap yakin (inklusif).
      */
-    fun decideEnglishLabel(score: Double, uncertainThreshold: Double, classes: IntArray): Int =
-        when {
-            score.isNaN() -> FakeNewsClassifier.LABEL_UNCERTAIN
-            score <= -uncertainThreshold -> classes[0]
-            score >= uncertainThreshold -> classes[1]
-            else -> FakeNewsClassifier.LABEL_UNCERTAIN
-        }
+    fun decideEnglishLabel(score: Double, uncertainThreshold: Double, classes: IntArray): Int = when {
+        score.isNaN() -> FakeNewsClassifier.LABEL_UNCERTAIN
+        score <= -uncertainThreshold -> classes[0]
+        score >= uncertainThreshold -> classes[1]
+        else -> FakeNewsClassifier.LABEL_UNCERTAIN
+    }
 
     /**
      * Indonesian Political v3. Kelas mentah model: 0 = REAL, 1 = FAKE;

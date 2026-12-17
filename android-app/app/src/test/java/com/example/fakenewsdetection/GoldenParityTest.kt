@@ -1,12 +1,12 @@
 package com.example.fakenewsdetection
 
+import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
-import kotlin.math.abs
 
 /**
  * Golden test paritas preprocessing Python ↔ Kotlin (Issue #17).
@@ -37,7 +37,7 @@ class GoldenParityTest {
                 "golden_preprocessing.json tidak ada — jalankan: python src/generate_golden.py",
                 stream
             )
-            golden = JSONObject(stream!!.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            golden = JSONObject(requireNotNull(stream).bufferedReader(Charsets.UTF_8).use { it.readText() })
 
             // Hanya vocabulary/idf/stop words yang dibutuhkan; ONNX tidak pernah dibuka.
             classifier = FakeNewsClassifier(

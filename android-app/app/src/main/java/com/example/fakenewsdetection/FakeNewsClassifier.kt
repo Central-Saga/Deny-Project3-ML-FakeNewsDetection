@@ -2,18 +2,19 @@ package com.example.fakenewsdetection
 
 import android.content.Context
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
 import java.util.Locale
 import java.util.zip.GZIPInputStream
+import org.json.JSONArray
+import org.json.JSONObject
 
 class FakeNewsClassifier internal constructor(
     private val assetReader: (String) -> String,
     private val onnxScorerProvider: () -> OnnxSvmScorer
-) : AutoCloseable, NewsClassifierEngine {
+) : AutoCloseable,
+    NewsClassifierEngine {
 
     constructor(context: Context) : this(
         assetReader = { fileName ->
@@ -27,11 +28,7 @@ class FakeNewsClassifier internal constructor(
         INDONESIAN
     }
 
-    data class PredictionResult(
-        val label: Int,
-        val score: Double,
-        val language: ModelLanguage
-    )
+    data class PredictionResult(val label: Int, val score: Double, val language: ModelLanguage)
 
     companion object {
 
@@ -229,7 +226,6 @@ class FakeNewsClassifier internal constructor(
     // =========================================================
 
     private fun loadEnglishModel() {
-
         val root = JSONObject(assetReader(MODEL_FILE_EN))
 
         enUncertainThreshold = root.getDouble("uncertain_threshold")
@@ -273,7 +269,6 @@ class FakeNewsClassifier internal constructor(
     // =========================================================
 
     private fun loadIndonesianModel() {
-
         val root = JSONObject(assetReader(MODEL_FILE_ID))
 
         loadVocabulary(root.getJSONObject("vocabulary"), idVocabulary)
@@ -299,10 +294,7 @@ class FakeNewsClassifier internal constructor(
     // JSON HELPERS
     // =========================================================
 
-    private fun loadVocabulary(
-        json: JSONObject,
-        destination: HashMap<String, Int>
-    ) {
+    private fun loadVocabulary(json: JSONObject, destination: HashMap<String, Int>) {
         val keys = json.keys()
 
         while (keys.hasNext()) {
@@ -311,21 +303,15 @@ class FakeNewsClassifier internal constructor(
         }
     }
 
-    private fun jsonToDoubleArray(json: JSONArray): DoubleArray {
-        return DoubleArray(json.length()) { index ->
-            json.getDouble(index)
-        }
+    private fun jsonToDoubleArray(json: JSONArray): DoubleArray = DoubleArray(json.length()) { index ->
+        json.getDouble(index)
     }
 
     // =========================================================
     // LANGUAGE DETECTION
     // =========================================================
 
-    internal fun detectLanguage(
-        title: String,
-        content: String
-    ): ModelLanguage {
-
+    internal fun detectLanguage(title: String, content: String): ModelLanguage {
         val rawText = "$title $content".lowercase(Locale.ROOT)
 
         val tokens = languageTokenRegex
@@ -360,25 +346,19 @@ class FakeNewsClassifier internal constructor(
 
     // English v1.3:
     // punctuation dihapus, bukan diganti spasi.
-    internal fun cleanEnglishText(input: String): String =
-        TextPreprocessor.cleanEnglishText(input)
+    internal fun cleanEnglishText(input: String): String = TextPreprocessor.cleanEnglishText(input)
 
     // INDONESIAN v3 CLEANING
     // Sama dengan sanitize_v3() Python
-    internal fun cleanIndonesianText(input: String): String =
-        TextPreprocessor.cleanIndonesianText(input)
+    internal fun cleanIndonesianText(input: String): String = TextPreprocessor.cleanIndonesianText(input)
 
-    internal fun createEnglishWordCounts(text: String): HashMap<String, Int> =
-        TextPreprocessor.englishWordCounts(text, enWordStopWords)
+    internal fun createEnglishWordCounts(text: String): HashMap<String, Int> = TextPreprocessor.englishWordCounts(text, enWordStopWords)
 
-    internal fun createIndonesianWordCounts(text: String): HashMap<String, Int> =
-        TextPreprocessor.indonesianWordCounts(text)
+    internal fun createIndonesianWordCounts(text: String): HashMap<String, Int> = TextPreprocessor.indonesianWordCounts(text)
 
-    internal fun createUnigramBigramCounts(tokens: List<String>): HashMap<String, Int> =
-        TextPreprocessor.unigramBigramCounts(tokens)
+    internal fun createUnigramBigramCounts(tokens: List<String>): HashMap<String, Int> = TextPreprocessor.unigramBigramCounts(tokens)
 
-    internal fun createEnglishCharCounts(text: String): HashMap<String, Int> =
-        TextPreprocessor.englishCharCounts(text)
+    internal fun createEnglishCharCounts(text: String): HashMap<String, Int> = TextPreprocessor.englishCharCounts(text)
 
     // =========================================================
     // TF-IDF (ONNX LINEAR SVM SCORING)
@@ -386,46 +366,28 @@ class FakeNewsClassifier internal constructor(
 
     // Preprocessing lama tetap dipakai; hanya skor Linear SVM yang
     // dipindahkan ke ONNX Runtime. Setiap indeks harus sesuai vocabulary.
-    internal fun createTfidfVector(
-        counts: HashMap<String, Int>,
-        vocabulary: HashMap<String, Int>,
-        idf: DoubleArray
-    ): FloatArray = TextPreprocessor.tfidfVector(counts, vocabulary, idf)
+    internal fun createTfidfVector(counts: HashMap<String, Int>, vocabulary: HashMap<String, Int>, idf: DoubleArray): FloatArray =
+        TextPreprocessor.tfidfVector(counts, vocabulary, idf)
 
     // =========================================================
     // AUTO PREDICTION
     // =========================================================
 
-    fun predictAuto(
-        title: String,
-        content: String
-    ): PredictionResult {
-
-        return when (detectLanguage(title, content)) {
-            ModelLanguage.INDONESIAN -> predictIndonesian(title, content)
-            ModelLanguage.ENGLISH -> predictEnglish(title, content)
-        }
+    fun predictAuto(title: String, content: String): PredictionResult = when (detectLanguage(title, content)) {
+        ModelLanguage.INDONESIAN -> predictIndonesian(title, content)
+        ModelLanguage.ENGLISH -> predictEnglish(title, content)
     }
 
     // Agar kode lama yang memanggil predict()
     // tetap bisa berjalan, sekarang diarahkan
     // ke auto language.
-    override fun predict(
-        title: String,
-        content: String
-    ): PredictionResult {
-        return predictAuto(title, content)
-    }
+    override fun predict(title: String, content: String): PredictionResult = predictAuto(title, content)
 
     // =========================================================
     // ENGLISH
     // =========================================================
 
-    fun predictEnglish(
-        title: String,
-        content: String
-    ): PredictionResult {
-
+    fun predictEnglish(title: String, content: String): PredictionResult {
         val cleaned = cleanEnglishText("$title $content")
 
         val wordTfidf = createTfidfVector(
@@ -462,11 +424,7 @@ class FakeNewsClassifier internal constructor(
     // 1 = REAL
     // =========================================================
 
-    fun predictIndonesian(
-        title: String,
-        content: String
-    ): PredictionResult {
-
+    fun predictIndonesian(title: String, content: String): PredictionResult {
         val cleaned = cleanIndonesianText("$title $content")
 
         val tfidf = createTfidfVector(

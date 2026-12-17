@@ -7,6 +7,7 @@ import androidx.test.core.app.ActivityScenario
 import com.example.fakenewsdetection.FakeNewsApplication
 import com.example.fakenewsdetection.GuideActivity
 import dagger.hilt.internal.GeneratedComponentManagerHolder
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -15,7 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -48,14 +48,16 @@ class KotlinModernizationAuditTest {
     @Test
     fun test_kotlin_k2_agp_and_jvm_toolchain_17_or_21_configured() {
         val catalogText = File(projectRoot, "gradle/libs.versions.toml").readText()
-        val kotlinMatch = Regex("""kotlin\s*=\s*"(\d+)\.(\d+)\.(\d+)"""").find(catalogText)
-        assertNotNull("Explicit kotlin version must be declared in libs.versions.toml", kotlinMatch)
-        val kotlinMajor = kotlinMatch!!.groupValues[1].toInt()
+        val kotlinMatch = requireNotNull(Regex("""kotlin\s*=\s*"(\d+)\.(\d+)\.(\d+)"""").find(catalogText)) {
+            "Explicit kotlin version must be declared in libs.versions.toml"
+        }
+        val kotlinMajor = kotlinMatch.groupValues[1].toInt()
         assertTrue("Kotlin major version must be >= 2 (K2), got $kotlinMajor", kotlinMajor >= 2)
 
-        val agpMatch = Regex("""agp\s*=\s*"(\d+)\.(\d+)\.(\d+)"""").find(catalogText)
-        assertNotNull("Explicit agp version must be declared in libs.versions.toml", agpMatch)
-        val agpMajor = agpMatch!!.groupValues[1].toInt()
+        val agpMatch = requireNotNull(Regex("""agp\s*=\s*"(\d+)\.(\d+)\.(\d+)"""").find(catalogText)) {
+            "Explicit agp version must be declared in libs.versions.toml"
+        }
+        val agpMajor = agpMatch.groupValues[1].toInt()
         val agpMinor = agpMatch.groupValues[2].toInt()
         assertTrue("AGP must be >= 8.5, got $agpMajor.$agpMinor", agpMajor > 8 || (agpMajor == 8 && agpMinor >= 5))
 

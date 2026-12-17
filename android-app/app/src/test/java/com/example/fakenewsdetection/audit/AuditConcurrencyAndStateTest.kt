@@ -4,16 +4,16 @@ import com.example.fakenewsdetection.FakeNewsClassifier
 import com.example.fakenewsdetection.robustness.DetectionController
 import com.example.fakenewsdetection.robustness.DetectionUiState
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class AuditConcurrencyAndStateTest {
 
@@ -33,7 +33,7 @@ class AuditConcurrencyAndStateTest {
             }
         }
         DetectionController(engine).use { controller ->
-            controller.submit("Title", "Off-main-thread article content")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Title", "Off-main-thread article content")).get(5, TimeUnit.SECONDS)
             assertTrue(workerThreadName.get().isNotBlank())
             assertNotEquals("Inference must not execute on caller/main thread", callerThreadName, workerThreadName.get())
             assertTrue(controller.state is DetectionUiState.Success)
@@ -46,14 +46,12 @@ class AuditConcurrencyAndStateTest {
         val allowAFinish = CountDownLatch(1)
 
         val engine = object : NewsClassifierEngine {
-            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
-                return if (title == "Input A") {
-                    aStarted.countDown()
-                    allowAFinish.await(2, TimeUnit.SECONDS)
-                    FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -2.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
-                } else {
-                    FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 2.5, FakeNewsClassifier.ModelLanguage.ENGLISH)
-                }
+            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = if (title == "Input A") {
+                aStarted.countDown()
+                allowAFinish.await(2, TimeUnit.SECONDS)
+                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -2.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
+            } else {
+                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 2.5, FakeNewsClassifier.ModelLanguage.ENGLISH)
             }
         }
 
@@ -67,7 +65,7 @@ class AuditConcurrencyAndStateTest {
 
             val futureB = controller.submit("Input B", "Fast article B")
             allowAFinish.countDown()
-            futureB!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(futureB).get(5, TimeUnit.SECONDS)
 
             val st = controller.state
             assertTrue(st is DetectionUiState.Success)
@@ -140,19 +138,17 @@ class AuditConcurrencyAndStateTest {
         val aInterrupted = CountDownLatch(1)
 
         val engine = object : NewsClassifierEngine {
-            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
-                return if (title == "A") {
-                    aStarted.countDown()
-                    try {
-                        Thread.sleep(5_000)
-                    } catch (e: InterruptedException) {
-                        aInterrupted.countDown()
-                        throw e
-                    }
-                    FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -3.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
-                } else {
-                    FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 3.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
+            override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = if (title == "A") {
+                aStarted.countDown()
+                try {
+                    Thread.sleep(5_000)
+                } catch (e: InterruptedException) {
+                    aInterrupted.countDown()
+                    throw e
                 }
+                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -3.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
+            } else {
+                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 3.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
             }
         }
 
@@ -166,7 +162,7 @@ class AuditConcurrencyAndStateTest {
 
             val futureB = controller.submit("B", "Content B")
             assertTrue("Job A must be interrupted cleanly", aInterrupted.await(5, TimeUnit.SECONDS))
-            futureB!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(futureB).get(5, TimeUnit.SECONDS)
 
             val st = controller.state as DetectionUiState.Success
             assertEquals("B|Content B", st.activeInputKey)
@@ -185,7 +181,7 @@ class AuditConcurrencyAndStateTest {
             assertTrue(initial is DetectionUiState.Idle)
             val idle = initial as DetectionUiState.Idle
             assertTrue(idle.prompt.contains("Masukkan"))
-            assertTrue(initial !is DetectionUiState.Success)
+            assertEquals("Masukkan judul dan isi berita untuk dianalisis.", idle.prompt)
         }
     }
 
@@ -199,7 +195,7 @@ class AuditConcurrencyAndStateTest {
             }
         }
         DetectionController(engine).use { controller ->
-            controller.submit("Rotation Title", "Rotation content")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Rotation Title", "Rotation content")).get(5, TimeUnit.SECONDS)
             assertEquals(1, calls.get())
 
             // Simulate configuration change / rotation re-subscribing a new UI collector
@@ -219,7 +215,7 @@ class AuditConcurrencyAndStateTest {
                 FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -1.8, FakeNewsClassifier.ModelLanguage.ENGLISH)
         }
         DetectionController(engine).use { controller ->
-            controller.submit("Pinned Title", "Pinned Content")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Pinned Title", "Pinned Content")).get(5, TimeUnit.SECONDS)
             val before = controller.state as DetectionUiState.Success
             val replayed = AtomicReference<DetectionUiState>()
             controller.subscribe { replayed.set(it) }
@@ -238,7 +234,7 @@ class AuditConcurrencyAndStateTest {
                 FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 1.1, FakeNewsClassifier.ModelLanguage.ENGLISH)
         }
         DetectionController(engine).use { controller ->
-            controller.submit("Valid", "Article body")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Valid", "Article body")).get(5, TimeUnit.SECONDS)
             assertTrue(controller.state is DetectionUiState.Success)
 
             controller.reset()
@@ -256,7 +252,7 @@ class AuditConcurrencyAndStateTest {
         }
         DetectionController(engine).use { controller ->
             controller.subscribe { states.add(it) }
-            controller.submit("Consistent", "Body text")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Consistent", "Body text")).get(5, TimeUnit.SECONDS)
 
             assertTrue(states.first() is DetectionUiState.Idle)
             assertTrue(states.any { it is DetectionUiState.Loading && it.activeInputKey == "Consistent|Body text" })

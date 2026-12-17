@@ -11,16 +11,16 @@ import com.example.fakenewsdetection.robustness.PersistedHistoryRecord
 import com.example.fakenewsdetection.robustness.PublicDetectionSummary
 import com.example.fakenewsdetection.robustness.SafeNavigationRouter
 import com.example.fakenewsdetection.robustness.StorageResult
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class AuditNavigationAndStorageTest {
 
@@ -36,7 +36,7 @@ class AuditNavigationAndStorageTest {
         }
         DetectionController(engine).use { controller ->
             router.navigateTo(AppRoute.DETECT)
-            controller.submit("Nav Title", "Nav Content")!!.get(5, TimeUnit.SECONDS)
+            requireNotNull(controller.submit("Nav Title", "Nav Content")).get(5, TimeUnit.SECONDS)
             assertEquals(1, calls.get())
 
             router.navigateTo(AppRoute.HISTORY)
@@ -145,7 +145,7 @@ class AuditNavigationAndStorageTest {
             val store = AtomicHistoryStore(dir)
             val rec = PersistedHistoryRecord(77L, "Delete Me", "Body", "FAKE NEWS", -1.4, 200L)
             val saved = store.save(rec, derivedContent = "derived artifact".toByteArray()) as StorageResult.Success
-            val derivedFile = File(dir, saved.value.derivedFileName!!)
+            val derivedFile = File(dir, requireNotNull(saved.value.derivedFileName))
             assertTrue("Derived file must exist before delete", derivedFile.exists())
 
             val deleted = store.delete(77L) as StorageResult.Success

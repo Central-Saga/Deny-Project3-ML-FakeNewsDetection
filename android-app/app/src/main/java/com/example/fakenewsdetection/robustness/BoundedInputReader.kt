@@ -36,10 +36,7 @@ object BoundedInputReader {
     const val MAX_INPUT_BYTES: Int = 32 * 1024 // 32 KB
     const val MAX_INPUT_CHARS: Int = 10_000
 
-    fun readStream(
-        input: InputStream,
-        maxBytes: Int = MAX_INPUT_BYTES
-    ): ReadResult {
+    fun readStream(input: InputStream, maxBytes: Int = MAX_INPUT_BYTES): ReadResult {
         require(maxBytes > 0) { "maxBytes must be positive" }
         return try {
             val out = ByteArrayOutputStream()
@@ -90,11 +87,7 @@ object BoundedInputReader {
 }
 
 object NewsInputValidator {
-    fun validate(
-        title: String,
-        content: String,
-        maxChars: Int = BoundedInputReader.MAX_INPUT_CHARS
-    ): InputValidationResult {
+    fun validate(title: String, content: String, maxChars: Int = BoundedInputReader.MAX_INPUT_CHARS): InputValidationResult {
         val trimmedTitle = title.trim()
         val trimmedContent = content.trim()
 

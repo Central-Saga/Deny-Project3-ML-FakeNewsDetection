@@ -69,9 +69,7 @@ class GuideActivity : ComponentActivity() {
 }
 
 @Composable
-fun GuideScreen(
-    onNavigate: (AppRoute) -> Unit
-) {
+fun GuideScreen(onNavigate: (AppRoute) -> Unit) {
     Scaffold(
         bottomBar = {
             FakeNewsBottomBar(
@@ -98,25 +96,26 @@ fun GuideScreen(
 
             GuideSectionCard(
                 title = "1. Cara Menganalisis Berita",
-                body = "Masukkan judul lengkap dan minimal 2–3 paragraf isi berita pada menu Deteksi. Aplikasi akan mendeteksi bahasa secara otomatis dan menjalankan model TF-IDF + Linear SVM secara offline via ONNX Runtime."
+                body = "Masukkan judul lengkap dan minimal 2–3 paragraf isi berita pada menu Deteksi. " +
+                    "Aplikasi mendeteksi bahasa otomatis dan menjalankan model TF-IDF + Linear SVM secara offline via ONNX Runtime."
             )
             GuideSectionCard(
                 title = "2. Memahami Label Hasil",
-                body = "FAKE NEWS menunjukkan pola leksikal mirip berita hoaks; REAL NEWS menunjukkan pola jurnalistik faktual; UNCERTAIN menandakan skor keyakinan di bawah ambang abstain sehingga perlu verifikasi manual."
+                body = "FAKE NEWS menunjukkan pola leksikal mirip berita hoaks; REAL NEWS menunjukkan pola jurnalistik faktual; " +
+                    "UNCERTAIN menandakan skor keyakinan di bawah ambang abstain sehingga perlu verifikasi manual."
             )
             GuideSectionCard(
                 title = "3. Batasan & Penafian",
-                body = "Aplikasi ini bukan fact-checker real-time dan tidak terhubung ke internet. Selalu lakukan verifikasi silang ke sumber berita resmi atau lembaga pemeriksa fakta seperti CekFakta, MAFINDO, atau Reuters Fact Check."
+                body = "Aplikasi ini bukan fact-checker real-time dan tidak terhubung ke internet. " +
+                    "Selalu lakukan verifikasi silang ke sumber berita resmi atau lembaga pemeriksa fakta " +
+                    "seperti CekFakta, MAFINDO, atau Reuters Fact Check."
             )
         }
     }
 }
 
 @Composable
-private fun GuideSectionCard(
-    title: String,
-    body: String
-) {
+private fun GuideSectionCard(title: String, body: String) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(20.dp),

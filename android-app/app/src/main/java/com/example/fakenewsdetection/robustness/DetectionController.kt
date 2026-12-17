@@ -11,14 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 sealed interface DetectionUiState {
-    data class Idle(
-        val prompt: String = "Masukkan judul dan isi berita untuk dianalisis."
-    ) : DetectionUiState
+    data class Idle(val prompt: String = "Masukkan judul dan isi berita untuk dianalisis.") : DetectionUiState
 
-    data class Loading(
-        val requestId: Long,
-        val activeInputKey: String
-    ) : DetectionUiState
+    data class Loading(val requestId: Long, val activeInputKey: String) : DetectionUiState
 
     data class Success(
         val requestId: Long,
@@ -183,12 +178,7 @@ class DetectionController(
         }
     }
 
-    private fun launchLocked(
-        title: String,
-        content: String,
-        inputKey: String,
-        retryAttempt: Int
-    ): Future<*>? {
+    private fun launchLocked(title: String, content: String, inputKey: String, retryAttempt: Int): Future<*>? {
         // Batalkan pekerjaan lama agar latest-wins terjaga tanpa kebocoran state.
         inFlightFuture?.cancel(true)
 
