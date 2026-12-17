@@ -2,6 +2,7 @@ package com.example.fakenewsdetection.ml
 
 import android.content.Context
 import com.example.fakenewsdetection.FakeNewsClassifier
+import com.example.fakenewsdetection.core.DefaultDispatcher
 import com.example.fakenewsdetection.domain.DetectedNewsLanguage
 import com.example.fakenewsdetection.domain.NewsAnalyzerEngine
 import com.example.fakenewsdetection.domain.NewsClassification
@@ -9,6 +10,7 @@ import com.example.fakenewsdetection.domain.NewsLabel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Adaptor lapisan ML untuk domain [NewsAnalyzerEngine].
@@ -16,8 +18,10 @@ import javax.inject.Singleton
  * tidak memuat aset besar atau native ONNX sebelum analisis benar-benar dipanggil.
  */
 @Singleton
-class OnnxNewsAnalyzerEngine @Inject constructor(@param:ApplicationContext private val appContext: Context) :
-    NewsAnalyzerEngine,
+class OnnxNewsAnalyzerEngine @Inject constructor(
+    @param:ApplicationContext private val appContext: Context,
+    @param:DefaultDispatcher val inferenceDispatcher: CoroutineDispatcher
+) : NewsAnalyzerEngine,
     AutoCloseable {
 
     private val delegate = lazy { FakeNewsClassifier(appContext) }

@@ -56,6 +56,21 @@ detekt {
     source.setFrom(files("src/main/java", "src/test/java"))
 }
 
+val robolectricSdk34: Configuration by configurations.creating {
+    isTransitive = false
+}
+val robolectricSdk35: Configuration by configurations.creating {
+    isTransitive = false
+}
+
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+
+val prepareRobolectricDeps by tasks.registering(Copy::class) {
+    from(robolectricSdk34)
+    from(robolectricSdk35)
+    into(robolectricDepsDir)
+}
+
 android {
     namespace = "com.example.fakenewsdetection"
     compileSdk {
@@ -125,6 +140,14 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { testTask ->
+                testTask.dependsOn(prepareRobolectricDeps)
+                testTask.systemProperty("robolectric.offline", "true")
+                testTask.systemProperty(
+                    "robolectric.dependency.dir",
+                    robolectricDepsDir.get().asFile.absolutePath
+                )
+            }
         }
     }
 }
@@ -182,6 +205,8 @@ dependencies {
     testImplementation(libs.org.json)
     testImplementation(libs.onnxruntime.jvm)
     testImplementation(libs.robolectric)
+    robolectricSdk34(libs.robolectric.android.all.api34)
+    robolectricSdk35(libs.robolectric.android.all.api35)
     testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
