@@ -1,0 +1,294 @@
+{
+  "schema_version": "1.0.0",
+  "dataset_card_version": "1.0.0",
+  "dataset_name": "ISOT Fake News Dataset & Contract Evaluation Snapshots",
+  "dataset_version": "2017-ISOT-v1",
+  "model_name": "fake_news_detection_en_v13",
+  "model_version": "1.3.0",
+  "task": "text_classification",
+  "modality": "text",
+  "labels": [
+    {
+      "id": 0,
+      "name": "FAKE"
+    },
+    {
+      "id": 1,
+      "name": "REAL"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "isot_fake_news_dataset",
+      "name": "ISOT Fake News Dataset (Fake.csv & True.csv)",
+      "role": "primary_training_and_benchmark_corpus",
+      "provider": "Information Security and Object Technology (ISOT) Research Lab, University of Victoria, Canada",
+      "citation": "Ahmed H, Traore I, Saad S. Detection of Online Fake News Using N-Gram Analysis and Machine Learning Techniques. Springer (2017).",
+      "url": "https://onlineacademiccommunity.uvic.ca/isot/2022/11/27/fake-news-detection-datasets/",
+      "local_expected_paths": [
+        "data/Fake.csv",
+        "data/True.csv"
+      ],
+      "collection_period": "2016-2017",
+      "traceability_notes": "Artikel REAL (21.417 baris) dikumpulkan dari Reuters.com; artikel FAKE (23.481 baris) dikumpulkan dari situs berita palsu yang diverifikasi PolitiFact dan Wikipedia. Total 44.898 artikel (44.680 setelah cleaning), split stratified 80:20 (seed=42) -> 35.918 train / 8.980 test produksi.",
+      "version": "2017-ISOT-v1",
+      "digest": {
+        "committed_in_git": false,
+        "sha256_verification_method": "Verifikasi integritas berkas Fake.csv dan True.csv dilakukan secara lokal menggunakan sha256sum terhadap arsip resmi ISOT setelah pengunduhan; berkas mentah dikecualikan di .gitignore karena ukuran > 100 MB.",
+        "reference_row_counts": {
+          "Fake.csv": 23481,
+          "True.csv": 21417,
+          "total": 44898
+        }
+      },
+      "usage_rights": {
+        "license": "Non-Commercial Academic Research & Educational Use (University of Victoria ISOT)",
+        "permitted_use": "Pelatihan, evaluasi akademik, dan riset non-komersial untuk deteksi disinformasi.",
+        "redistribution_restrictions": "Dataset mentah tidak diredistribusikan dalam repositori Git; pengguna wajib mengunduh langsung dari sumber resmi ISOT sesuai ketentuan penyedia.",
+        "privacy_compliance": "Hanya berisi artikel berita publik yang telah terbit secara terbuka; tidak memuat data pribadi pengguna akhir."
+      }
+    },
+    {
+      "source_id": "contract_test_set",
+      "name": "Controlled Contract Evaluation Split (English)",
+      "role": "offline_contract_evaluation_snapshot",
+      "provider": "Central-Saga (Deny-Project3-ML-FakeNewsDetection)",
+      "repo_path": "data/contract_test_set.jsonl",
+      "collection_period": "2026-12",
+      "traceability_notes": "Snapshot evaluasi kontrak terkendali terdiri dari 60 artikel/cuplikan berita berbahasa Inggris bersih tanpa PII (30 FAKE id 101-130, 30 REAL id 131-160), terpisah 100% dari 20 golden cases.",
+      "version": "contract-test-v1.3.0",
+      "digest": {
+        "committed_in_git": true,
+        "sha256": "474aef0a2e44039232277b2155da8d86088a64cab53bb05980f298c5e7d06487",
+        "size_bytes": 12025,
+        "num_samples": 60,
+        "class_counts": {
+          "FAKE": 30,
+          "REAL": 30
+        }
+      },
+      "usage_rights": {
+        "license": "MIT",
+        "permitted_use": "Pengujian kontrak ML offline, verifikasi CI deterministik, evaluasi metrik kualitas, dan reproduksi batch prediction CSV.",
+        "redistribution_restrictions": "Dapat didistribusikan bersama repositori proyek sesuai lisensi MIT.",
+        "privacy_compliance": "Teks sintetis/terkurasi 100% bebas PII (tanpa email pribadi, nomor telepon, NIK, atau data privat individu)."
+      }
+    },
+    {
+      "source_id": "golden_reference_cases",
+      "name": "ML Contract Golden Inference Cases",
+      "role": "offline_golden_parity_snapshot",
+      "provider": "Central-Saga (Deny-Project3-ML-FakeNewsDetection)",
+      "repo_path": "ml-contract/golden/cases.jsonl",
+      "collection_period": "2026-12",
+      "traceability_notes": "20 kasus uji deterministik (id 1-20: 8 clear FAKE, 8 clear REAL, 4 borderline UNCERTAIN) yang dieksekusi langsung terhadap ml-contract/model.onnx untuk mengunci paritas output.",
+      "version": "1.3.0",
+      "digest": {
+        "committed_in_git": true,
+        "sha256": "27fe3bc0b5d7dfbad90081d65a9dd96777071e1359a015beef5ad5972200f67c",
+        "size_bytes": 12672,
+        "num_samples": 20,
+        "labels_sha256": "ca862956fd0a91af5f317b127b7ef9ce4a13494e2cbe563b0b9c9a0ed59e4950"
+      },
+      "usage_rights": {
+        "license": "MIT",
+        "permitted_use": "Verifikasi integritas kontrak ONNX, determinisme inferensi, dan toleransi numerik lintas runtime.",
+        "redistribution_restrictions": "Dapat didistribusikan bersama repositori proyek sesuai lisensi MIT.",
+        "privacy_compliance": "100% bebas PII dan rahasia; seluruh contoh adalah kalimat berita publik sintetis."
+      }
+    },
+    {
+      "source_id": "indonesian_political_dataset",
+      "name": "Indonesian Political News Dataset (Secondary Android Model Scope)",
+      "role": "secondary_indonesian_model_corpus",
+      "provider": "Kompilasi Riset NLP Terbuka (TurnBackHoax / MAFINDO & Portal Berita Nasional Antara, Kompas, Detik)",
+      "url": "https://turnbackhoax.id/",
+      "local_expected_paths": [
+        "data/id_political.csv"
+      ],
+      "collection_period": "2019-2024",
+      "traceability_notes": "Korpus sekunder 6.000 artikel politik Indonesia (3.000 REAL / 3.000 FAKE, split stratified 80:20 -> 4.800 train / 1.200 test) khusus untuk artefak sekunder Android fake_news_model_id_political_v3.onnx; tidak dipakai pada model kontrak primer EN v1.3.0.",
+      "version": "id-political-v3",
+      "digest": {
+        "committed_in_git": false,
+        "sha256_verification_method": "Verifikasi lokal menggunakan sha256sum terhadap berkas data/id_political.csv sebelum menjalankan src/train.py; berkas mentah dikecualikan di .gitignore.",
+        "reference_row_counts": {
+          "id_political.csv": 6000,
+          "REAL": 3000,
+          "FAKE": 3000
+        }
+      },
+      "usage_rights": {
+        "license": "Open Research Data (Academic & Non-Commercial NLP Research)",
+        "permitted_use": "Pelatihan dan evaluasi akademik model klasifikasi berita politik Bahasa Indonesia.",
+        "redistribution_restrictions": "Berkas mentah tidak di-commit ke repositori publik; petunjuk penataan tersedia di data/README.md.",
+        "privacy_compliance": "Hanya berisi artikel politik publik dan arsip cek fakta terbuka; pola metadata redaksi dan nama penulis dibersihkan sebelum vektorisasi."
+      }
+    }
+  ],
+  "acquisition_and_snapshot": {
+    "public_dataset_procedure": [
+      "1. Kunjungi laman resmi ISOT Research Lab (University of Victoria) dan setujui syarat penggunaan riset non-komersial.",
+      "2. Unduh arsip dataset ISOT yang berisi Fake.csv dan True.csv, lalu letakkan di direktori data/ (sesuai petunjuk data/README.md).",
+      "3. Verifikasi integritas kolom wajib (title, text) dan jumlah baris (23.481 FAKE + 21.417 REAL) sebelum menjalankan python src/train.py --data-dir data/ --out-dir models/ --seed 42."
+    ],
+    "controlled_offline_snapshots": {
+      "enabled": true,
+      "files": [
+        {
+          "path": "data/contract_test_set.jsonl",
+          "version": "contract-test-v1.3.0",
+          "sha256": "474aef0a2e44039232277b2155da8d86088a64cab53bb05980f298c5e7d06487"
+        },
+        {
+          "path": "ml-contract/golden/cases.jsonl",
+          "version": "1.3.0",
+          "sha256": "27fe3bc0b5d7dfbad90081d65a9dd96777071e1359a015beef5ad5972200f67c"
+        },
+        {
+          "path": "ml-contract/labels.txt",
+          "version": "1.3.0",
+          "sha256": "ca862956fd0a91af5f317b127b7ef9ce4a13494e2cbe563b0b9c9a0ed59e4950"
+        }
+      ],
+      "purpose": "Menjamin audit kontrak, evaluasi metrik, dan pengujian CI berjalan 100% offline dan deterministik tanpa pengunduhan eksternal."
+    }
+  },
+  "storage_and_retention": {
+    "storage_location": {
+      "raw_external_datasets": "Direktori lokal terisolasi data/ yang diabaikan oleh .gitignore (*.csv, *.zip) dan tidak pernah diunggah ke repositori Git publik.",
+      "controlled_contract_snapshots": "Tersimpan berversi di repositori Git Central-Saga/Deny-Project3-ML-FakeNewsDetection pada data/contract_test_set.jsonl dan ml-contract/golden/cases.jsonl."
+    },
+    "owner": "Central-Saga",
+    "data_steward": "Central-Saga Android ML Maintainers (https://github.com/Central-Saga/Deny-Project3-ML-FakeNewsDetection)",
+    "retention_policy": {
+      "raw_external_datasets": "Disimpan secara lokal hanya selama siklus training, re-export, dan audit internal (maksimal 90 hari setelah rilis model) lalu dihapus saat tidak digunakan.",
+      "controlled_contract_snapshots": "Dipertahankan selama siklus hidup rilis model untuk regresi dan audit deterministik; diperbarui dengan versi dan digest SHA-256 baru saat ada perubahan kontrak.",
+      "end_user_inputs": "0 hari retensi di server (tidak ada transmisi jaringan maupun penyimpanan server); seluruh inferensi dan riwayat aplikasi Android diproses dan disimpan 100% lokal di perangkat pengguna."
+    }
+  },
+  "labeling_guidelines": [
+    {
+      "class_id": 0,
+      "class_name": "FAKE",
+      "definition": "Artikel atau klaim berita fabrikasi, konspirasi tak berdasar, disinformasi, atau narasi sensasional menyesatkan yang tidak didukung pelaporan jurnalistik terverifikasi.",
+      "positive_example": {
+        "text": "BREAKING BOMBSHELL: Secret underground alien base discovered beneath Washington DC and mainstream media is hiding the shocking truth from patriots!",
+        "rationale": "Memuat klaim fabrikasi ekstrem, bahasa sensasional clickbait, tanpa sumber jurnalistik yang dapat diverifikasi."
+      },
+      "contrastive_example": {
+        "text": "WASHINGTON - The U.S. Senate approved a bipartisan federal budget bill on Thursday, lawmakers said in a statement after months of negotiations.",
+        "rationale": "Meskipun sama-sama menyebut Washington dan pemerintahan, teks ini adalah pelaporan faktual netral dengan atribusi resmi sehingga masuk kelas REAL (1)."
+      },
+      "ambiguous_example": {
+        "text": "WHO issues new guidelines on COVID-19 prevention",
+        "rationale": "Headline sangat singkat tanpa isi paragraf dan atribusi lengkap; rawan kesalahan klasifikasi sehingga ditandai untuk review manual atau diarahkan ke zona abstain UNCERTAIN."
+      }
+    },
+    {
+      "class_id": 1,
+      "class_name": "REAL",
+      "definition": "Artikel berita faktual dengan gaya pelaporan jurnalistik netral, terstruktur, dan berdasar pernyataan resmi atau sumber berita kredibel.",
+      "positive_example": {
+        "text": "LONDON - The Bank of England kept its benchmark interest rate unchanged on Thursday as policymakers assessed wage growth and inflation data, officials said.",
+        "rationale": "Pelaporan faktual berimbang dengan konteks kebijakan ekonomi dan atribusi pejabat resmi."
+      },
+      "contrastive_example": {
+        "text": "BREAKING NEWS: Secret tribunal orders immediate arrest of every central banker after leaked emails expose fake gold reserves!",
+        "rationale": "Meskipun membahas bank sentral dan keuangan, klaim tidak berdasar serta diksi sensasional menempatkannya pada kelas FAKE (0)."
+      },
+      "ambiguous_example": {
+        "text": "European Union agrees on new climate change targets",
+        "rationale": "Hanya berupa potongan judul singkat 8 kata tanpa rincian isi artikel; skor mendekati batas keputusan sehingga masuk kebijakan abstain UNCERTAIN."
+      }
+    }
+  ],
+  "label_conflict_resolution": {
+    "resolved_before_final_split": true,
+    "conflict_detection_method": "Normalisasi teks kanonis (lowercase, hapus URL/HTML/tanda baca/spasi ganda) lalu hitung hash SHA-256 konten untuk mendeteksi duplikat persis dan near-duplicate yang muncul di kedua kelas FAKE dan REAL.",
+    "conflict_flag_field": "conflict_flag",
+    "adjudication_policy": "Setiap pasangan teks identik atau near-duplicate yang memiliki label bertentangan ditandai dengan conflict_flag=true, ditinjau terhadap sumber primer; jika tidak dapat diverifikasi secara definitif, seluruh sampel konflik dikeluarkan sebelum pembagian split final.",
+    "cross_split_overlap_verification": "Diverifikasi 0 overlap teks kanonis maupun hash konten antara split train, validation, dan test, serta 0 overlap antara data/contract_test_set.jsonl (id 101-160) dan ml-contract/golden/cases.jsonl (id 1-20)."
+  },
+  "text_unit_and_schema": {
+    "text_unit": "Satu artikel berita utuh (gabungan title + body untuk korpus training ISOT; satu entri berita utuh per baris JSONL untuk snapshot kontrak), bukan fragmen percakapan acak.",
+    "id_policy": "Setiap baris wajib memiliki pengenal stabil unik bertipe integer (id 101..160 pada data/contract_test_set.jsonl; id 1..20 pada ml-contract/golden/cases.jsonl; indeks deterministik pasca-deduplikasi pada split ISOT).",
+    "schema_fields": [
+      {
+        "name": "id",
+        "dtype": "integer",
+        "description": "Pengenal unik stabil per baris sampel."
+      },
+      {
+        "name": "text",
+        "dtype": "string (UTF-8)",
+        "description": "Teks artikel berita utuh (gabungan judul dan isi)."
+      },
+      {
+        "name": "label",
+        "dtype": "integer (0 | 1)",
+        "description": "ID kelas target sesuai ml-contract/labels.txt (0=FAKE, 1=REAL)."
+      },
+      {
+        "name": "label_name",
+        "dtype": "string (FAKE | REAL)",
+        "description": "Nama kelas tekstual yang berkorespondensi 1-to-1 dengan field label."
+      },
+      {
+        "name": "source_group",
+        "dtype": "string",
+        "description": "Identitas kelompok sumber/template/penerbit untuk mencegah leakage antar split (diterapkan saat kurasi korpus penuh)."
+      }
+    ]
+  },
+  "language_and_domain_scope": {
+    "supported_languages": [
+      {
+        "code": "en",
+        "name": "English",
+        "scope": "Bahasa primer untuk model kontrak ONNX ml-contract/model.onnx (v1.3.0) dan snapshot data/contract_test_set.jsonl."
+      },
+      {
+        "code": "id",
+        "name": "Indonesian",
+        "scope": "Bahasa sekunder khusus domain berita politik pada artefak Android terpisah (fake_news_model_id_political_v3.onnx); tidak dicakup oleh model kontrak EN v1.3.0."
+      }
+    ],
+    "supported_domains": [
+      "Berita politik dan kebijakan publik",
+      "Pemerintahan dan diplomasi internasional",
+      "Ekonomi makro, perdagangan, dan berita umum bergaya artikel jurnalistik"
+    ],
+    "unsupported_boundaries": [
+      "Berita satir atau parodi (misalnya gaya The Onion)",
+      "Headline clickbait sangat pendek (< 5 kata) tanpa isi paragraf",
+      "Opini atau kolom editorial subjektif tanpa klaim faktual terukur",
+      "Konten non-berita (kode program, resep masakan, iklan, percakapan chat)",
+      "Bahasa di luar cakupan atau percampuran bahasa ekstrem (code-mixing)",
+      "Konten visual/multimodal (gambar, meme, audio, video tanpa transkrip teks)"
+    ]
+  },
+  "grouping_and_leakage_control": {
+    "group_before_split": true,
+    "template_and_wire_header_handling": "Menghapus token agensi/wire dateline seperti pola regex \\breuters\\b pada pipeline English (dan menghapus boilerplate cek fakta seperti turnbackhoax, tim cek fakta, referensi, serta nama editor/penulis pada pipeline Indonesian) agar model tidak menjadikan nama penerbit sebagai jalan pintas klasifikasi.",
+    "thread_and_syndication_grouping": "Artikel berseri, sindikasi ulang, atau repost dengan template dan pengirim yang sama dikelompokkan dalam satu group_id sebelum pembagian split agar tidak bocor dari train ke test.",
+    "near_duplicate_deduplication": "Deduplikasi berbasis teks kanonis dan hash konten dilakukan sebelum train_test_split (stratified 80:20, random_seed=42) sehingga tidak ada salinan atau variasi minor artikel yang terpecah di train dan test.",
+    "known_residual_bias_disclosure": "Pada dataset ISOT historis, seluruh kelas REAL berasal dari Reuters.com sehingga publisher bias gaya penulisan tetap terdokumentasi secara eksplisit di README.md dan ml/model_card.json sebagai keterbatasan utama."
+  },
+  "pii_handling": {
+    "redacted_private_pii_categories": [
+      "Alamat email pribadi (diganti/dihapus via pola regex email sebelum penyimpanan dan vektorisasi)",
+      "Nomor telepon privat dan kontak personal",
+      "Alamat rumah privat, nomor identitas kependudukan (NIK/SSN), dan nomor rekening/finansial",
+      "Akun media sosial pribadi non-publik yang tidak relevan dengan berita publik"
+    ],
+    "redaction_strategy": "Penghapusan/substitusi selektif berbasis regex (URL, email, domain personal) pada tahap sanitasi sebelum training dan kurasi snapshot; snapshot yang di-commit (data/contract_test_set.jsonl dan ml-contract/golden/cases.jsonl) diverifikasi 0 PII nyata.",
+    "preserved_linguistic_artifacts": [
+      "Struktur kalimat, tata bahasa, dan panjang klausa artikel berita",
+      "Pola leksikal sensasionalisme, kata hubung, dan n-gram kata (1-2) serta karakter (3-5) yang menjadi sinyal utama pembeda FAKE vs REAL",
+      "Penanda atribusi jurnalistik (misalnya 'said', 'according to', 'officials reported') dan pola kutipan resmi",
+      "Nama figur publik, lembaga negara, dan kota/negara dalam konteks pemberitaan publik yang bukan PII privat"
+    ],
+    "on_device_privacy_guarantee": "Aplikasi Android menjalankan seluruh preprocessing dan inferensi ONNX 100% secara offline di perangkat tanpa izin INTERNET dan tanpa mengirim teks pengguna ke server eksternal."
+  }
+}
