@@ -9,7 +9,7 @@ import com.example.fakenewsdetection.domain.GuideSection
 import com.example.fakenewsdetection.domain.HistoryEntry
 import com.example.fakenewsdetection.domain.HistoryRepository
 import com.example.fakenewsdetection.domain.ManageHistoryUseCase
-import com.example.fakenewsdetection.domain.NewsAnalyzerEngine
+import com.example.fakenewsdetection.domain.NewsAnalysisRepository
 import com.example.fakenewsdetection.domain.NewsClassification
 import com.example.fakenewsdetection.domain.NewsLabel
 import com.example.fakenewsdetection.ui.detect.DetectUiState
@@ -24,6 +24,8 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -150,35 +152,34 @@ class ArchitectureMvvmAuditTest {
     fun test_detect_viewmodel_transitions_idle_loading_success_and_error_with_fake_engine() {
         val savedRecords = mutableListOf<HistoryEntry>()
         val fakeHistory = object : HistoryRepository {
-            override fun getAll(): List<HistoryEntry> = savedRecords.toList()
-            override fun save(title: String, content: String, prediction: String, score: Double) {
+            override fun observeHistory(): Flow<List<HistoryEntry>> = flowOf(savedRecords.toList())
+            override suspend fun getHistory(): List<HistoryEntry> = savedRecords.toList()
+            override suspend fun saveRecord(title: String, content: String, prediction: String, score: Double) {
                 savedRecords.add(HistoryEntry(savedRecords.size + 1L, title, content, prediction, score, 100L))
             }
-            override fun delete(id: Long) {
+            override suspend fun deleteRecord(id: Long) {
                 savedRecords.removeAll { it.id == id }
             }
-            override fun clearAll() {
+            override suspend fun clearHistory() {
                 savedRecords.clear()
             }
         }
         var shouldFail = false
-        val fakeEngine = object : NewsAnalyzerEngine {
-            override fun analyze(title: String, content: String): NewsClassification {
+        val fakeAnalysisRepo = object : NewsAnalysisRepository {
+            override suspend fun analyzeNews(title: String, content: String): NewsClassification {
                 if (shouldFail) throw IOException("simulated local error")
                 return NewsClassification(NewsLabel.REAL, 2.4, DetectedNewsLanguage.ENGLISH)
             }
         }
-        val vm = DetectViewModel(ClassifyNewsUseCase(fakeEngine, fakeHistory), immediateDispatchers)
+        val vm = DetectViewModel(ClassifyNewsUseCase(fakeAnalysisRepo, fakeHistory), immediateDispatchers)
 
         assertTrue(vm.uiState.value is DetectUiState.Idle)
 
-        // Blank input -> validation Error without calling engine
         vm.onAnalyzeClicked()
         val validationErr = vm.uiState.value as DetectUiState.Error
         assertFalse(validationErr.canRetry)
         assertTrue(validationErr.message.contains("Judul"))
 
-        // Valid input -> Success
         vm.onTitleChanged("Senate passes bill")
         vm.onContentChanged("Lawmakers approved the bipartisan infrastructure bill on Tuesday.")
         vm.onAnalyzeClicked()
@@ -186,14 +187,12 @@ class ArchitectureMvvmAuditTest {
         assertEquals("REAL NEWS", success.result.displayLabel)
         assertEquals(1, savedRecords.size)
 
-        // Engine failure -> Error with retry
         shouldFail = true
         vm.onAnalyzeClicked()
         val runtimeErr = vm.uiState.value as DetectUiState.Error
         assertTrue(runtimeErr.canRetry)
         assertTrue(runtimeErr.message.isNotBlank())
 
-        // Reset -> Idle
         vm.onResetClicked()
         assertTrue(vm.uiState.value is DetectUiState.Idle)
     }
@@ -205,24 +204,25 @@ class ArchitectureMvvmAuditTest {
             HistoryEntry(2L, "Title 2", "Body 2", "FAKE NEWS", -1.9, 2000L)
         )
         val fakeHistoryRepo = object : HistoryRepository {
-            override fun getAll(): List<HistoryEntry> = entries.toList()
-            override fun save(title: String, content: String, prediction: String, score: Double) {
+            override fun observeHistory(): Flow<List<HistoryEntry>> = flowOf(entries.toList())
+            override suspend fun getHistory(): List<HistoryEntry> = entries.toList()
+            override suspend fun saveRecord(title: String, content: String, prediction: String, score: Double) {
                 entries.add(HistoryEntry(entries.size + 1L, title, content, prediction, score, 3000L))
             }
-            override fun delete(id: Long) {
+            override suspend fun deleteRecord(id: Long) {
                 entries.removeAll { it.id == id }
             }
-            override fun clearAll() {
+            override suspend fun clearHistory() {
                 entries.clear()
             }
         }
         val manageHistory = ManageHistoryUseCase(fakeHistoryRepo)
 
-        val homeVm = HomeViewModel(manageHistory)
+        val homeVm = HomeViewModel(manageHistory, immediateDispatchers)
         val homeState = homeVm.uiState.value as HomeUiState.Ready
         assertEquals(2, homeState.savedHistoryCount)
 
-        val historyVm = HistoryViewModel(manageHistory)
+        val historyVm = HistoryViewModel(manageHistory, immediateDispatchers)
         val contentState = historyVm.uiState.value as HistoryUiState.Content
         assertEquals(2, contentState.items.size)
         historyVm.onDeleteItem(1L)
@@ -231,12 +231,18 @@ class ArchitectureMvvmAuditTest {
         assertTrue(historyVm.uiState.value is HistoryUiState.Empty)
 
         val fakeGuideRepo = object : GuideRepository {
-            override fun getGuideSections(): List<GuideSection> = listOf(
+            override fun observeGuideSections(): Flow<List<GuideSection>> = flowOf(
+                listOf(
+                    GuideSection("s1", "Section 1", "Body 1"),
+                    GuideSection("s2", "Section 2", "Body 2")
+                )
+            )
+            override suspend fun getGuideSections(): List<GuideSection> = listOf(
                 GuideSection("s1", "Section 1", "Body 1"),
                 GuideSection("s2", "Section 2", "Body 2")
             )
         }
-        val guideVm = GuideViewModel(GetGuideSectionsUseCase(fakeGuideRepo))
+        val guideVm = GuideViewModel(GetGuideSectionsUseCase(fakeGuideRepo), immediateDispatchers)
         assertEquals("s1", (guideVm.uiState.value as GuideUiState.Ready).selectedSectionId)
         guideVm.onSelectSection("s2")
         assertEquals("s2", (guideVm.uiState.value as GuideUiState.Ready).selectedSectionId)

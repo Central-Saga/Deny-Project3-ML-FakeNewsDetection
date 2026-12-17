@@ -5,10 +5,6 @@ import android.util.Log
 import com.example.fakenewsdetection.LocalHistoryManager
 import com.example.fakenewsdetection.core.DefaultDispatcherProvider
 import com.example.fakenewsdetection.core.DispatcherProvider
-import com.example.fakenewsdetection.data.GuideRepositoryImpl
-import com.example.fakenewsdetection.data.HistoryRepositoryImpl
-import com.example.fakenewsdetection.domain.GuideRepository
-import com.example.fakenewsdetection.domain.HistoryRepository
 import com.example.fakenewsdetection.domain.NewsAnalyzerEngine
 import com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine
 import com.example.fakenewsdetection.robustness.AppRoute
@@ -32,14 +28,6 @@ object AppModule {
     @Provides
     @Singleton
     fun provideLocalHistoryManager(@ApplicationContext context: Context): LocalHistoryManager = LocalHistoryManager(context)
-
-    @Provides
-    @Singleton
-    fun provideHistoryRepository(impl: HistoryRepositoryImpl): HistoryRepository = impl
-
-    @Provides
-    @Singleton
-    fun provideGuideRepository(impl: GuideRepositoryImpl): GuideRepository = impl
 
     @Provides
     @Singleton

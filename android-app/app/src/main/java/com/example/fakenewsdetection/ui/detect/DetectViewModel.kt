@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class DetectViewModel @Inject constructor(
@@ -78,9 +77,7 @@ class DetectViewModel @Inject constructor(
         _uiState.value = DetectUiState.Loading(title = title, content = content)
         activeJob = viewModelScope.launch(dispatchers.main) {
             try {
-                val classification = withContext(dispatchers.default) {
-                    classifyNewsUseCase.execute(title = title, content = content)
-                }
+                val classification = classifyNewsUseCase.execute(title = title, content = content)
                 _uiState.value = DetectUiState.Success(
                     title = title,
                     content = content,
