@@ -1,0 +1,590 @@
+{
+  "schema_version": "1.0.0",
+  "model_card_version": "1.0.0",
+  "model_name": "fake_news_detection_en_v13",
+  "model_version": "1.3.0",
+  "task": "text_classification",
+  "modality": "text",
+  "language": "en",
+  "summary": {
+    "purpose": "Klasifikasi artikel berita berbahasa Inggris secara offline di perangkat Android ke kelas FAKE atau REAL (dengan zona abstain UNCERTAIN) menggunakan fitur Dual TF-IDF dan LinearSVC yang diekspor ke ONNX untuk membantu verifikasi awal kredibilitas teks berita.",
+    "data": {
+      "training_dataset": "ISOT Fake News Dataset (University of Victoria, 44.898 artikel: 23.481 FAKE dari PolitiFact/Wikipedia + 21.417 REAL dari Reuters.com; split stratified 80:20 -> 35.918 train / 8.980 test, seed=42).",
+      "contract_evaluation_dataset": "data/contract_test_set.jsonl (60 artikel berita berbahasa Inggris bersih tanpa PII, seimbang 30 FAKE / 30 REAL, terpisah penuh dari 20 golden cases)."
+    },
+    "metrics": {
+      "contract_test_split": {
+        "num_samples": 60,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.063447,
+        "ece": 0.243625,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "selective_risk": 0.0
+      },
+      "isot_full_split_reference": {
+        "num_samples": 8980,
+        "confident_accuracy": 0.9892,
+        "confident_f1": 0.9889,
+        "coverage": 0.8842,
+        "abstain_rate": 0.1158,
+        "selective_risk": 0.0108
+      }
+    },
+    "limitations": [
+      "Model hanya menganalisis pola leksikal dan gaya penulisan statistik (TF-IDF n-gram), bukan alat verifikasi fakta (fact-checker) real-time dan tidak memiliki akses ke basis pengetahuan eksternal atau internet.",
+      "Dataset latih ISOT memiliki publisher bias (seluruh berita REAL berasal dari Reuters.com), sehingga berita faktual modern dengan gaya editorial berbeda dapat salah diklasifikasikan sebagai FAKE.",
+      "Teks sangat pendek (< 5 kata) atau judul tanpa isi paragraf menghasilkan vektor TF-IDF sangat renggang yang rentan didominasi kata sensasional tunggal.",
+      "Model tidak dirancang untuk konten satir/parodi, opini subjektif, percampuran bahasa ekstrem, maupun domain non-berita."
+    ],
+    "owner": {
+      "organization": "Central-Saga",
+      "maintainer": "Central-Saga Android ML Team",
+      "repository": "https://github.com/Central-Saga/Deny-Project3-ML-FakeNewsDetection",
+      "issue_tracker": "https://github.com/Central-Saga/Deny-Project3-ML-FakeNewsDetection/issues",
+      "license": "MIT"
+    }
+  },
+  "intended_use": {
+    "users": "Pengguna akhir aplikasi Android FakeNews AI dan pembaca berita umum yang membutuhkan indikasi awal kredibilitas artikel berita berbahasa Inggris secara offline.",
+    "decision": "Memberikan indikasi awal klasifikasi FAKE, REAL, atau UNCERTAIN (abstain) sebagai alat bantu skrining informasi; bukan keputusan hukum, editorial, atau verifikasi fakta otomatis.",
+    "input": "Teks artikel berita berbahasa Inggris (gabungan judul dan isi artikel) yang dibersihkan dan diubah secara deterministik menjadi dua vektor TF-IDF float32 (word_tfidf [1, 100000] dan char_tfidf [1, 50000]).",
+    "output": "Vektor probabilitas 2 kelas float32 [p_fake, p_real] (shape [1, 2]) beserta label prediksi (FAKE atau REAL) dan keputusan akhir dengan kebijakan abstain UNCERTAIN apabila confidence < 0.549834."
+  },
+  "labels": [
+    {
+      "id": 0,
+      "name": "FAKE",
+      "definition": "Artikel berita fabrikasi, disinformasi, hoaks, klaim palsu, atau narasi sensasional menyesatkan yang tidak didukung pelaporan jurnalistik faktual."
+    },
+    {
+      "id": 1,
+      "name": "REAL",
+      "definition": "Artikel berita faktual yang ditulis dengan pelaporan jurnalistik terverifikasi dari sumber berita kredibel."
+    }
+  ],
+  "error_impact": [
+    {
+      "error_type": "False Negative pada FAKE (aktual FAKE diprediksi REAL)",
+      "actual_class": "FAKE",
+      "predicted_class": "REAL",
+      "priority": "P0 / High",
+      "impact": "Berita palsu atau disinformasi lolos sebagai berita faktual sehingga berisiko memperluas penyebaran hoaks dan menyesatkan keputusan pembaca.",
+      "mitigation": "Menerapkan zona abstain UNCERTAIN (confidence_threshold=0.549834) pada kasus berkeyakinan rendah serta menampilkan penafian bahwa aplikasi bukan fact-checker dan menganjurkan verifikasi silang."
+    },
+    {
+      "error_type": "False Positive pada REAL (aktual REAL diprediksi FAKE)",
+      "actual_class": "REAL",
+      "predicted_class": "FAKE",
+      "priority": "P1 / Medium",
+      "impact": "Artikel berita faktual dari penerbit non-Reuters ditandai sebagai FAKE, berisiko menurunkan kepercayaan pengguna terhadap sumber berita kredibel dan kualitas aplikasi.",
+      "mitigation": "Menganjurkan pengguna memasukkan judul lengkap beserta minimal 2-3 paragraf isi berita, menerapkan ambang abstain untuk skor dekat batas keputusan, dan mendokumentasikan bias penerbit ISOT secara transparan."
+    }
+  ],
+  "out_of_scope": {
+    "description": "Jenis input yang berada di luar distribusi pelatihan dan tidak boleh mengandalkan prediksi model ini.",
+    "categories": [
+      "Berita satir atau parodi",
+      "Headline clickbait sangat pendek (< 5 kata) tanpa isi berita",
+      "Konten non-berita (kode program, resep masakan, iklan, percakapan chat)",
+      "Opini atau editorial subjektif tanpa klaim faktual",
+      "Bahasa di luar cakupan corpus utama Inggris atau code-mixing ekstrem",
+      "Konten multimodal (gambar, meme, video, atau audio tanpa OCR)"
+    ],
+    "out_of_scope_examples": [
+      {
+        "category": "Satir / Parodi",
+        "example": "Area Man Passionate Defender of What He Imagines Constitution to Be (gaya The Onion).",
+        "reason": "Gaya penulisan satir menyerupai struktur berita resmi tetapi bermakna humor/fiksi."
+      },
+      {
+        "category": "Teks Terlalu Pendek (< 5 kata)",
+        "example": "Breaking news",
+        "reason": "Vektor TF-IDF sangat renggang sehingga satu kata sensasional mendominasi skor secara ekstrem."
+      },
+      {
+        "category": "Konten Non-Berita (Resep / Kode)",
+        "example": "def fib(n): return n if n < 2 else fib(n-1) + fib(n-2)",
+        "reason": "Token pemrograman tidak berada dalam kosakata artikel berita latih."
+      },
+      {
+        "category": "Opini / Editorial Subjektif",
+        "example": "I strongly believe modern cinema has lost its emotional storytelling charm over the last decade.",
+        "reason": "Pernyataan nilai subjektif tidak memiliki kebenaran faktual biner FAKE/REAL."
+      },
+      {
+        "category": "Percampuran Bahasa Ekstrem (Code-Mixing)",
+        "example": "OMG guys katanya besok ada promo gede-gedean di mall, beneran gak sih btw?",
+        "reason": "Bahasa gaul non-Inggris berada di luar distribusi kosakata model English v1.3."
+      },
+      {
+        "category": "Media Visual / Meme",
+        "example": "Berkas gambar meme (.png/.jpg) atau tautan video tanpa transkrip teks.",
+        "reason": "Model hanya menerima modalitas teks mentah dan tidak menjalankan OCR atau pemrosesan visual."
+      }
+    ]
+  },
+  "metrics_targets": {
+    "locked_before_test_evaluation": true,
+    "primary_metric": "macro_f1",
+    "secondary_metrics": [
+      "accuracy",
+      "per_class_f1",
+      "roc_auc",
+      "brier_score",
+      "coverage",
+      "abstain_rate",
+      "selective_risk"
+    ],
+    "pre_registered_thresholds": {
+      "min_macro_f1": 0.85,
+      "min_accuracy": 0.85,
+      "min_per_class_f1": 0.8,
+      "min_roc_auc": 0.9,
+      "max_brier_score": 0.15,
+      "min_coverage": 0.8,
+      "max_abstain_rate": 0.2,
+      "max_selective_risk": 0.05,
+      "min_margin_over_majority_f1": 0.3
+    },
+    "rationale": "Ambang kualitas dan profil selective prediction dikunci sebelum evaluasi split test di src/evaluate_contract.py agar perbandingan objektif dan bebas data leakage."
+  },
+  "baselines": {
+    "same_split": true,
+    "contract_test_split": {
+      "split_path": "data/contract_test_set.jsonl",
+      "num_samples": 60,
+      "selected_model": {
+        "name": "fake_news_detection_en_v13 (ONNX LinearSVC)",
+        "accuracy": 1.0,
+        "macro_f1": 1.0
+      },
+      "comparators": [
+        {
+          "name": "majority_class",
+          "description": "DummyClassifier selalu memprediksi kelas mayoritas (FAKE).",
+          "accuracy": 0.5,
+          "macro_f1": 0.333333,
+          "margin_macro_f1_selected_minus_baseline": 0.666667
+        },
+        {
+          "name": "keyword_heuristic",
+          "description": "Aturan berbasis daftar 10 kata kunci sensasional (shocking, bombshell, exposed, dll.).",
+          "accuracy": 0.9,
+          "macro_f1": 0.89899,
+          "margin_macro_f1_selected_minus_baseline": 0.10101
+        }
+      ]
+    },
+    "isot_full_split_comparators": {
+      "split_description": "ISOT stratified 80:20 split (seed=42, test=8.980 sampel produksi / 8.936 eksperimen awal).",
+      "same_split_protocol": true,
+      "comparators": [
+        {
+          "name": "Multinomial Naive Bayes (TF-IDF 50k)",
+          "accuracy": 0.9349,
+          "f1": 0.9311
+        },
+        {
+          "name": "Logistic Regression (TF-IDF 50k)",
+          "accuracy": 0.9794,
+          "f1": 0.9784
+        },
+        {
+          "name": "LinearSVC Dual TF-IDF ONNX (Selected Production Model)",
+          "confident_accuracy": 0.9892,
+          "confident_f1": 0.9889,
+          "coverage": 0.8842
+        }
+      ]
+    }
+  },
+  "preprocessing": {
+    "config_path": "ml-contract/tokenizer/config.json",
+    "vectorizer_path": "ml-contract/tokenizer/vectorizer_en_v13.json.gz",
+    "input_dtype": "string (UTF-8)",
+    "output_tensors": [
+      {
+        "name": "word_tfidf",
+        "dtype": "float32",
+        "shape": [1, 100000],
+        "layout": "BF"
+      },
+      {
+        "name": "char_tfidf",
+        "dtype": "float32",
+        "shape": [1, 50000],
+        "layout": "BF"
+      }
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "name": "lowercase_normalization",
+        "input_type": "string",
+        "output_type": "string",
+        "parameters": {
+          "lowercase": true
+        }
+      },
+      {
+        "order": 2,
+        "name": "regex_artifact_cleaning",
+        "input_type": "string",
+        "output_type": "string",
+        "parameters": {
+          "remove_urls": true,
+          "url_regex": "http\\S+|www\\S+",
+          "remove_html": true,
+          "html_regex": "<.*?>",
+          "remove_reuters": true,
+          "reuters_regex": "\\breuters\\b",
+          "remove_numbers": true,
+          "number_regex": "\\d+"
+        }
+      },
+      {
+        "order": 3,
+        "name": "punctuation_deletion_and_whitespace_collapse",
+        "input_type": "string",
+        "output_type": "string",
+        "parameters": {
+          "delete_punctuation": true,
+          "punctuation_chars": "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+          "collapse_whitespace": true
+        }
+      },
+      {
+        "order": 4,
+        "name": "word_tfidf_vectorization",
+        "input_type": "string",
+        "output_type": "float32[1, 100000]",
+        "parameters": {
+          "analyzer": "word",
+          "token_pattern": "[\\w]{2,}",
+          "ngram_range": [1, 2],
+          "max_features": 100000,
+          "stop_words_count": 318,
+          "sublinear_tf": true,
+          "norm": "l2",
+          "oov_policy": "ignore"
+        }
+      },
+      {
+        "order": 5,
+        "name": "char_wb_tfidf_vectorization",
+        "input_type": "string",
+        "output_type": "float32[1, 50000]",
+        "parameters": {
+          "analyzer": "char_wb",
+          "ngram_range": [3, 5],
+          "max_features": 50000,
+          "padding": "word_boundary_space",
+          "sublinear_tf": true,
+          "norm": "l2",
+          "oov_policy": "ignore"
+        }
+      }
+    ]
+  },
+  "input_rules": {
+    "empty_or_whitespace_only": "Ditolak oleh validasi UI/input sebelum memanggil inferensi; jika dipaksa ke vectorizer menghasilkan vektor nol dan skor bias mentah.",
+    "very_short_text": "Teks di bawah 5 kata diberi peringatan keterbatasan konteks dan berisiko tinggi masuk zona UNCERTAIN atau skor ekstrem.",
+    "very_long_text": "Tidak ada pemotongan paksa (truncation=none) pada TF-IDF; seluruh token dihitung frekuensinya dengan sublinear_tf (1 + ln(tf)) lalu dinormalisasi L2 sehingga panjang artikel tidak meledakkan skala vektor.",
+    "urls_html_numbers_and_special_chars": "URL, tag HTML, kata 'reuters', dan angka diganti spasi; seluruh tanda baca ASCII dihapus (bukan diganti spasi) agar paritas 1-to-1 dengan TextPreprocessor.kt.",
+    "mixed_case_capitalization": "Seluruh teks dikonversi ke huruf kecil (Locale.ROOT / str.lower()) sebelum ekstraksi fitur.",
+    "out_of_vocabulary_tokens": "Token yang tidak terdapat pada 100k vocab kata maupun 50k vocab karakter diabaikan (oov_policy=ignore); jika 100% OOV, vektor fitur bernilai nol dan prediksi bergantung pada intercept."
+  },
+  "checkpoint_selection": {
+    "validation_protocol": "Evaluasi perbandingan model pada split stratified 80:20 (seed=42) dan verifikasi paritas ONNX Python vs Kotlin (toleransi 1e-3, 20/20 sampel EN PASS).",
+    "candidates_evaluated": [
+      {
+        "candidate": "Multinomial Naive Bayes (TF-IDF 50k)",
+        "accuracy": 0.9349,
+        "f1": 0.9311,
+        "selected": false
+      },
+      {
+        "candidate": "Logistic Regression (TF-IDF 50k)",
+        "accuracy": 0.9794,
+        "f1": 0.9784,
+        "selected": false
+      },
+      {
+        "candidate": "LinearSVC (C=1.0, Dual TF-IDF 100k word + 50k char, ONNX v1.3.0)",
+        "accuracy": 0.9892,
+        "f1": 0.9889,
+        "selected": true
+      }
+    ],
+    "selection_criteria": [
+      "Macro F1 dan Accuracy tertinggi serta seimbang pada kedua kelas FAKE dan REAL.",
+      "Ukuran model on-device Android sangat kompak (model.onnx 600 KB + vectorizer terkompresi 1,73 MB < 5 MB total).",
+      "Latensi inferensi CPU on-device rendah tanpa GPU dan determinisme 100% bit-exact pada ONNX Runtime."
+    ],
+    "selected_checkpoint": {
+      "model_version": "1.3.0",
+      "artifact_path": "ml-contract/model.onnx",
+      "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
+    }
+  },
+  "architecture": {
+    "model_family": "Linear Support Vector Machine (LinearSVC) with Dual TF-IDF Projection and Sigmoid Binary-Complement Head",
+    "format": "onnx",
+    "opset_version": 17,
+    "ir_version": 9,
+    "deterministic": true,
+    "parameter_count": 150001,
+    "total_initializer_elements": 150002,
+    "parameter_breakdown": [
+      {
+        "name": "coef_word",
+        "shape": [100000, 1],
+        "dtype": "float32",
+        "numel": 100000,
+        "learnable": true
+      },
+      {
+        "name": "coef_char",
+        "shape": [50000, 1],
+        "dtype": "float32",
+        "numel": 50000,
+        "learnable": true
+      },
+      {
+        "name": "bias",
+        "shape": [1, 1],
+        "dtype": "float32",
+        "numel": 1,
+        "learnable": true
+      },
+      {
+        "name": "const_one",
+        "shape": [1, 1],
+        "dtype": "float32",
+        "numel": 1,
+        "learnable": false
+      }
+    ],
+    "blocks": [
+      {
+        "order": 1,
+        "op_type": "MatMul",
+        "inputs": ["word_tfidf", "coef_word"],
+        "outputs": ["score_word"],
+        "description": "Proyeksi linear fitur TF-IDF kata (100.000 -> 1)."
+      },
+      {
+        "order": 2,
+        "op_type": "MatMul",
+        "inputs": ["char_tfidf", "coef_char"],
+        "outputs": ["score_char"],
+        "description": "Proyeksi linear fitur TF-IDF karakter char_wb (50.000 -> 1)."
+      },
+      {
+        "order": 3,
+        "op_type": "Add",
+        "inputs": ["score_word", "score_char"],
+        "outputs": ["score_wc"],
+        "description": "Penjumlahan kontribusi skor kata dan karakter."
+      },
+      {
+        "order": 4,
+        "op_type": "Add",
+        "inputs": ["score_wc", "bias"],
+        "outputs": ["score"],
+        "description": "Penambahan intercept LinearSVC menghasilkan raw decision score."
+      },
+      {
+        "order": 5,
+        "op_type": "Sigmoid",
+        "inputs": ["score"],
+        "outputs": ["prob_real"],
+        "description": "Konversi margin keputusan ke probabilitas kelas REAL."
+      },
+      {
+        "order": 6,
+        "op_type": "Sub",
+        "inputs": ["const_one", "prob_real"],
+        "outputs": ["prob_fake"],
+        "description": "Komplemen probabilitas kelas FAKE (1 - prob_real)."
+      },
+      {
+        "order": 7,
+        "op_type": "Concat",
+        "inputs": ["prob_fake", "prob_real"],
+        "outputs": ["probabilities"],
+        "description": "Penggabungan vektor probabilitas [P(FAKE), P(REAL)] pada axis=1 sesuai urutan labels.txt."
+      }
+    ],
+    "inputs": [
+      {
+        "name": "word_tfidf",
+        "index": 0,
+        "dtype": "float32",
+        "shape": [1, 100000],
+        "layout": "BF"
+      },
+      {
+        "name": "char_tfidf",
+        "index": 1,
+        "dtype": "float32",
+        "shape": [1, 50000],
+        "layout": "BF"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "probabilities",
+        "index": 0,
+        "dtype": "float32",
+        "shape": [1, 2],
+        "layout": "BC",
+        "semantics": "probabilities",
+        "class_order": "labels.txt"
+      }
+    ]
+  },
+  "pretrained_weights": {
+    "used": false,
+    "source": "none (trained from scratch on ISOT Fake News Dataset)",
+    "version": "N/A - trained from scratch",
+    "license": "Project-owned weights (MIT repository license; no third-party pretrained checkpoints)"
+  },
+  "evaluation_protocol": {
+    "label_universe": ["FAKE", "REAL"],
+    "label_ids": [0, 1],
+    "averaging": "macro",
+    "per_class_reporting": true,
+    "zero_division": 0,
+    "confusion_matrix_order": ["FAKE", "REAL"]
+  },
+  "field_conditions": {
+    "min_samples_per_slice": 30,
+    "critical_slices": [
+      {
+        "slice_name": "short_headlines_under_15_words",
+        "description": "Judul berita singkat tanpa paragraf tubuh artikel yang rentan sparsity TF-IDF.",
+        "min_samples": 30,
+        "monitored_metrics": ["macro_f1", "abstain_rate", "selective_risk"]
+      },
+      {
+        "slice_name": "long_formal_news_articles",
+        "description": "Artikel berita formal multi-kalimat dengan kutipan pejabat dan struktur jurnalistik lengkap.",
+        "min_samples": 30,
+        "monitored_metrics": ["accuracy", "macro_f1", "false_positive_rate_real"]
+      },
+      {
+        "slice_name": "sensational_punctuation_and_allcaps",
+        "description": "Teks dengan tanda seru berulang, huruf kapital seluruhnya, dan frasa clickbait sensasional.",
+        "min_samples": 30,
+        "monitored_metrics": ["recall_fake", "macro_f1"]
+      },
+      {
+        "slice_name": "non_reuters_credible_news_sources",
+        "description": "Berita faktual dari penerbit selain Reuters untuk memantau dampak publisher leakage ISOT.",
+        "min_samples": 30,
+        "monitored_metrics": ["recall_real", "abstain_rate", "selective_risk"]
+      },
+      {
+        "slice_name": "noisy_social_media_reposts",
+        "description": "Teks berita yang dibagikan ulang di media sosial berisi URL, tag HTML, dan angka/simbol bising.",
+        "min_samples": 30,
+        "monitored_metrics": ["macro_f1", "selective_risk"]
+      }
+    ]
+  },
+  "score_semantics": {
+    "raw_score": {
+      "name": "score",
+      "formula": "w_word^T x_word + w_char^T x_char + bias",
+      "range": "(-inf, +inf)",
+      "interpretation": "Margin keputusan mentah LinearSVC; nilai negatif mengarah ke FAKE (0), nilai positif mengarah ke REAL (1), dan |score| < 0.20 berada pada zona abstain."
+    },
+    "probabilities": {
+      "name": "probabilities",
+      "formula": "[p_fake, p_real] = [1 - sigmoid(score), sigmoid(score)]",
+      "range": "[0.0, 1.0] dengan p_fake + p_real = 1.0",
+      "interpretation": "Skor probabilitas 2 kelas hasil transformasi sigmoid terhadap margin LinearSVC, berurutan identik dengan ml-contract/labels.txt."
+    },
+    "calibrated_confidence": {
+      "formula": "max(p_fake, p_real)",
+      "range": "[0.5, 1.0]",
+      "calibration_status": "Transformasi sigmoid deterministik (belum dilakukan temperature/Platt scaling tambahan di luar margin LinearSVC).",
+      "observed_brier_score": 0.063447,
+      "observed_ece": 0.243625,
+      "calibration_note": "Brier score rendah (0.0634 <= 0.15), sedangkan ECE 0.2436 mencerminkan probabilitas sigmoid yang konservatif (under-confident) pada sampel mudah; Platt/temperature scaling direkomendasikan bila probabilitas dipakai untuk ranking risiko numerik."
+    }
+  },
+  "abstain_user_action": {
+    "trigger_condition": "confidence < 0.549834 (setara |raw_score| < 0.20)",
+    "abstain_label": "UNCERTAIN",
+    "ui_behavior": "Aplikasi Android tidak menampilkan vonis tegas FAKE atau REAL, melainkan menampilkan status 'Perlu Verifikasi Manual (Tidak Cukup Yakin)' dengan warna netral.",
+    "recommended_user_steps": [
+      "Periksa sumber asli artikel dan lakukan verifikasi silang melalui lembaga pemeriksa fakta resmi (mis. CekFakta, MAFINDO, PolitiFact, Reuters Fact Check).",
+      "Lengkapi input dengan judul utuh beserta minimal 2-3 paragraf isi berita bila sebelumnya hanya memasukkan potongan judul singkat.",
+      "Jangan membagikan klaim berita tersebut sebelum kebenarannya terkonfirmasi oleh sumber kredibel."
+    ]
+  },
+  "threshold_policy": {
+    "confidence_threshold": 0.549834,
+    "margin_threshold": 0.2,
+    "policy_version": "1.3.0",
+    "source": "Profil selective prediction pada validasi English v1.3 dan kontrak evaluasi reports/evaluation_report.json (dipin di ml-contract/model_manifest.json).",
+    "observed_contract_split": {
+      "coverage": 1.0,
+      "abstain_rate": 0.0,
+      "selective_risk": 0.0
+    },
+    "observed_isot_full_split": {
+      "coverage": 0.8842,
+      "abstain_rate": 0.1158,
+      "selective_risk": 0.0108
+    }
+  },
+  "reproducibility": {
+    "git_commit": "29c05bb3e3df5530140f3c8e6ff05e18aa28c203",
+    "random_seed": 42,
+    "config_files": [
+      "ml-contract/model_manifest.json",
+      "ml-contract/tokenizer/config.json",
+      "requirements-src.txt"
+    ],
+    "scripts": [
+      "src/train.py",
+      "src/export_android.py",
+      "src/build_ml_contract.py",
+      "src/evaluate_contract.py",
+      "src/predict_contract.py"
+    ],
+    "dataset": {
+      "name": "ISOT Fake News Dataset",
+      "version": "2017-ISOT-v1",
+      "source": "ISOT Research Lab, University of Victoria",
+      "split_strategy": "stratified_train_test_80_20",
+      "total_samples": 44898,
+      "train_samples": 35918,
+      "test_samples": 8980,
+      "contract_eval_split": "data/contract_test_set.jsonl",
+      "contract_eval_samples": 60
+    },
+    "artifact_digests": {
+      "model_path": "ml-contract/model.onnx",
+      "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6",
+      "labels_path": "ml-contract/labels.txt",
+      "labels_sha256": "ca862956fd0a91af5f317b127b7ef9ce4a13494e2cbe563b0b9c9a0ed59e4950",
+      "golden_path": "ml-contract/golden/cases.jsonl",
+      "golden_sha256": "27fe3bc0b5d7dfbad90081d65a9dd96777071e1359a015beef5ad5972200f67c"
+    },
+    "runtime_environment": {
+      "runtime": "onnxruntime",
+      "runtime_version": "1.31.1",
+      "onnx_version": "1.23.2",
+      "python_version": "3.12.15",
+      "provider": "CPUExecutionProvider"
+    }
+  }
+}
