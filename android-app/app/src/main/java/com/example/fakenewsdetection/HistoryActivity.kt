@@ -1,821 +1,261 @@
 package com.example.fakenewsdetection
 
-import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.fakenewsdetection.robustness.AppRoute
+import com.example.fakenewsdetection.ui.FakeNewsBottomBar
+import com.example.fakenewsdetection.ui.FakeNewsTheme
+import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
 
-class HistoryActivity : AppCompatActivity() {
+@AndroidEntryPoint
+class HistoryActivity : ComponentActivity() {
 
-    // =========================================================
-    // VIEW
-    // =========================================================
+    @Inject
+    lateinit var historyManager: LocalHistoryManager
 
-    private lateinit var historyContainer: LinearLayout
-    private lateinit var emptyState: LinearLayout
-
-    private lateinit var txtHistoryCount: TextView
-    private lateinit var btnClearHistory: TextView
-
-    // =========================================================
-    // BOTTOM NAVIGATION
-    // =========================================================
-
-    private lateinit var navHome: LinearLayout
-    private lateinit var navDetection: LinearLayout
-    private lateinit var navHistory: LinearLayout
-    private lateinit var navGuide: LinearLayout
-
-    // =========================================================
-    // LOCAL HISTORY
-    // =========================================================
-
-    private lateinit var historyManager: LocalHistoryManager
-
-    // =========================================================
-    // ON CREATE
-    // =========================================================
+    private var itemsState by mutableStateOf<List<DetectionHistory>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        refreshHistory()
 
-        setContentView(
-            R.layout.activity_history
-        )
-
-        historyManager =
-            LocalHistoryManager(
-                applicationContext
-            )
-
-        initializeViews()
-
-        setupListeners()
-
-        loadHistory()
+        setContent {
+            FakeNewsTheme {
+                HistoryScreen(
+                    history = itemsState,
+                    onDeleteItem = { id ->
+                        historyManager.deleteHistory(id)
+                        refreshHistory()
+                    },
+                    onClearAll = {
+                        historyManager.clearHistory()
+                        refreshHistory()
+                    },
+                    onNavigate = { route -> navigateTo(route) }
+                )
+            }
+        }
     }
-
-    // =========================================================
-    // ON RESUME
-    // =========================================================
 
     override fun onResume() {
         super.onResume()
-
-        loadHistory()
+        refreshHistory()
     }
 
-    // =========================================================
-    // INITIALIZE VIEW
-    // =========================================================
-
-    private fun initializeViews() {
-
-        historyContainer =
-            findViewById(
-                R.id.historyContainer
-            )
-
-        emptyState =
-            findViewById(
-                R.id.emptyState
-            )
-
-        txtHistoryCount =
-            findViewById(
-                R.id.txtHistoryCount
-            )
-
-        btnClearHistory =
-            findViewById(
-                R.id.btnClearHistory
-            )
-
-        navHome =
-            findViewById(
-                R.id.navHome
-            )
-
-        navDetection =
-            findViewById(
-                R.id.navDetection
-            )
-
-        navHistory =
-            findViewById(
-                R.id.navHistory
-            )
-
-        navGuide =
-            findViewById(
-                R.id.navGuide
-            )
+    private fun refreshHistory() {
+        itemsState = historyManager.getHistory()
     }
 
-    // =========================================================
-    // LISTENERS
-    // =========================================================
-
-    private fun setupListeners() {
-
-        // -----------------------------------------------------
-        // CLEAR ALL
-        // -----------------------------------------------------
-
-        btnClearHistory.setOnClickListener {
-
-            showClearHistoryDialog()
-        }
-
-        // -----------------------------------------------------
-        // HOME
-        // -----------------------------------------------------
-
-        navHome.setOnClickListener {
-
-            val intent =
-                Intent(
-                    this,
-                    HomeActivity::class.java
-                ).apply {
-
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    )
+    private fun navigateTo(route: AppRoute) {
+        when (route) {
+            AppRoute.HOME -> {
+                val intent = Intent(this, HomeActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 }
-
-            startActivity(
-                intent
-            )
-
-            finish()
-        }
-
-        // -----------------------------------------------------
-        // DETECTION
-        // -----------------------------------------------------
-
-        navDetection.setOnClickListener {
-
-            startActivity(
-                Intent(
-                    this,
-                    MainActivity::class.java
-                )
-            )
-
-            finish()
-        }
-
-        // -----------------------------------------------------
-        // HISTORY
-        // -----------------------------------------------------
-
-        navHistory.setOnClickListener {
-
-            // Sudah berada di halaman Riwayat
-        }
-
-        // -----------------------------------------------------
-        // GUIDE
-        // -----------------------------------------------------
-
-        navGuide.setOnClickListener {
-
-            startActivity(
-                Intent(
-                    this,
-                    GuideActivity::class.java
-                )
-            )
-
-            finish()
+                startActivity(intent)
+                finish()
+            }
+            AppRoute.DETECT -> {
+                startActivity(Intent(this, MainActivity::class.java))
+                finish()
+            }
+            AppRoute.GUIDE -> {
+                startActivity(Intent(this, GuideActivity::class.java))
+                finish()
+            }
+            AppRoute.HISTORY -> Unit
         }
     }
+}
 
-    // =========================================================
-    // LOAD HISTORY
-    // =========================================================
-
-    private fun loadHistory() {
-
-        val history =
-            historyManager.getHistory()
-
-        historyContainer.removeAllViews()
-
-        txtHistoryCount.text =
-            when {
-
-                history.isEmpty() -> {
-
-                    "Belum ada hasil analisis"
-                }
-
-                history.size == 1 -> {
-
-                    "1 hasil analisis tersimpan"
-                }
-
-                else -> {
-
-                    "${history.size} hasil analisis tersimpan"
-                }
-            }
-
-        if (history.isEmpty()) {
-
-            emptyState.visibility =
-                View.VISIBLE
-
-            historyContainer.visibility =
-                View.GONE
-
-            btnClearHistory.visibility =
-                View.GONE
-
-            return
-        }
-
-        emptyState.visibility =
-            View.GONE
-
-        historyContainer.visibility =
-            View.VISIBLE
-
-        btnClearHistory.visibility =
-            View.VISIBLE
-
-        history.forEach { item ->
-
-            historyContainer.addView(
-                createHistoryCard(
-                    item
-                )
+@Composable
+fun HistoryScreen(
+    history: List<DetectionHistory>,
+    onDeleteItem: (Long) -> Unit,
+    onClearAll: () -> Unit,
+    onNavigate: (AppRoute) -> Unit
+) {
+    Scaffold(
+        bottomBar = {
+            FakeNewsBottomBar(
+                currentRoute = AppRoute.HISTORY,
+                onNavigate = onNavigate
             )
         }
-    }
-
-    // =========================================================
-    // CREATE CARD
-    // =========================================================
-
-    private fun createHistoryCard(
-        history: DetectionHistory
-    ): View {
-
-        val card =
-            LinearLayout(
-                this
-            ).apply {
-
-                orientation =
-                    LinearLayout.VERTICAL
-
-                setPadding(
-                    dp(20),
-                    dp(18),
-                    dp(20),
-                    dp(16)
-                )
-
-                background =
-                    createCardBackground()
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-
-                        bottomMargin =
-                            dp(12)
-                    }
-            }
-
-        // =====================================================
-        // TOP ROW
-        // =====================================================
-
-        val topRow =
-            LinearLayout(
-                this
-            ).apply {
-
-                orientation =
-                    LinearLayout.HORIZONTAL
-
-                gravity =
-                    Gravity.CENTER_VERTICAL
-            }
-
-        // =====================================================
-        // RESULT BADGE
-        // =====================================================
-
-        val badge =
-            TextView(
-                this
-            ).apply {
-
-                text =
-                    "●  ${history.prediction}"
-
-                textSize =
-                    11f
-
-                typeface =
-                    Typeface.DEFAULT_BOLD
-
-                gravity =
-                    Gravity.CENTER
-
-                setPadding(
-                    dp(12),
-                    dp(6),
-                    dp(12),
-                    dp(6)
-                )
-
-                setTextColor(
-                    getPredictionTextColor(
-                        history.prediction
-                    )
-                )
-
-                background =
-                    createPredictionBackground(
-                        history.prediction
-                    )
-            }
-
-        // =====================================================
-        // DATE
-        // =====================================================
-
-        val date =
-            TextView(
-                this
-            ).apply {
-
-                text =
-                    formatDate(
-                        history.timestamp
-                    )
-
-                textSize =
-                    11.5f
-
-                setTextColor(
-                    Color.parseColor(
-                        "#64748B"
-                    )
-                )
-
-                gravity =
-                    Gravity.END
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1f
-                    ).apply {
-
-                        marginStart =
-                            dp(10)
-                    }
-            }
-
-        topRow.addView(
-            badge
-        )
-
-        topRow.addView(
-            date
-        )
-
-        card.addView(
-            topRow
-        )
-
-        // =====================================================
-        // TITLE
-        // =====================================================
-
-        val title =
-            TextView(
-                this
-            ).apply {
-
-                text =
-                    history.title.ifBlank {
-
-                        "Tanpa Judul"
-                    }
-
-                textSize =
-                    16f
-
-                typeface =
-                    Typeface.DEFAULT_BOLD
-
-                setTextColor(
-                    Color.parseColor(
-                        "#0F172A"
-                    )
-                )
-
-                maxLines =
-                    2
-
-                ellipsize =
-                    android.text.TextUtils.TruncateAt.END
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-
-                        topMargin =
-                            dp(14)
-                    }
-            }
-
-        card.addView(
-            title
-        )
-
-        // =====================================================
-        // CONTENT PREVIEW
-        // =====================================================
-
-        val content =
-            TextView(
-                this
-            ).apply {
-
-                text =
-                    history.content
-
-                textSize =
-                    13f
-
-                setTextColor(
-                    Color.parseColor(
-                        "#475569"
-                    )
-                )
-
-                setLineSpacing(
-                    dp(2).toFloat(),
-                    1f
-                )
-
-                maxLines =
-                    3
-
-                ellipsize =
-                    android.text.TextUtils.TruncateAt.END
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-
-                        topMargin =
-                            dp(6)
-                    }
-            }
-
-        card.addView(
-            content
-        )
-
-        // =====================================================
-        // DIVIDER
-        // =====================================================
-
-        val divider =
-            View(this).apply {
-                setBackgroundColor(Color.parseColor("#F1F5F9"))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(1)
-                ).apply {
-                    topMargin = dp(14)
-                }
-            }
-
-        card.addView(divider)
-
-        // =====================================================
-        // DELETE
-        // =====================================================
-
-        val deleteText =
-            TextView(
-                this
-            ).apply {
-
-                text =
-                    "Hapus Riwayat"
-
-                textSize =
-                    12f
-
-                typeface =
-                    Typeface.DEFAULT_BOLD
-
-                setTextColor(
-                    Color.parseColor(
-                        "#C62828"
-                    )
-                )
-
-                gravity =
-                    Gravity.END
-
-                setPadding(
-                    dp(8),
-                    dp(10),
-                    0,
-                    dp(2)
-                )
-
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        gravity = Gravity.END
-                    }
-
-                setOnClickListener {
-
-                    showDeleteDialog(
-                        history
-                    )
-                }
-            }
-
-        card.addView(
-            deleteText
-        )
-
-        return card
-    }
-
-    // =========================================================
-    // DELETE ONE
-    // =========================================================
-
-    private fun showDeleteDialog(
-        history: DetectionHistory
-    ) {
-
-        AlertDialog.Builder(
-            this
-        )
-            .setTitle(
-                "Hapus Riwayat"
-            )
-            .setMessage(
-                "Hapus hasil analisis ini dari perangkat?"
-            )
-            .setNegativeButton(
-                "Batal",
-                null
-            )
-            .setPositiveButton(
-                "Hapus"
-            ) { _, _ ->
-
-                historyManager.deleteHistory(
-                    history.id
-                )
-
-                loadHistory()
-
-                Toast.makeText(
-                    this,
-                    "Riwayat berhasil dihapus.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            .show()
-    }
-
-    // =========================================================
-    // CLEAR ALL
-    // =========================================================
-
-    private fun showClearHistoryDialog() {
-
-        if (
-            historyManager
-                .getHistory()
-                .isEmpty()
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(innerPadding)
+                .padding(20.dp)
         ) {
-
-            return
-        }
-
-        AlertDialog.Builder(
-            this
-        )
-            .setTitle(
-                "Hapus Semua Riwayat"
-            )
-            .setMessage(
-                "Semua hasil analisis yang tersimpan di perangkat akan dihapus."
-            )
-            .setNegativeButton(
-                "Batal",
-                null
-            )
-            .setPositiveButton(
-                "Hapus Semua"
-            ) { _, _ ->
-
-                historyManager.clearHistory()
-
-                loadHistory()
-
-                Toast.makeText(
-                    this,
-                    "Semua riwayat berhasil dihapus.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            .show()
-    }
-
-    // =========================================================
-    // CARD BACKGROUND
-    // =========================================================
-
-    private fun createCardBackground():
-            GradientDrawable {
-
-        return GradientDrawable().apply {
-
-            shape =
-                GradientDrawable.RECTANGLE
-
-            setColor(
-                Color.WHITE
-            )
-
-            cornerRadius =
-                dp(22).toFloat()
-
-            setStroke(
-                dp(1),
-                Color.parseColor(
-                    "#E2E8F0"
-                )
-            )
-        }
-    }
-
-    // =========================================================
-    // PREDICTION BACKGROUND
-    // =========================================================
-
-    private fun createPredictionBackground(
-        prediction: String
-    ): GradientDrawable {
-
-        val (backgroundColor, strokeColor) =
-            when (
-                prediction.uppercase(
-                    Locale.ROOT
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
-                "REAL NEWS" -> {
-                    Color.parseColor("#F0FDF4") to Color.parseColor("#BBF7D0")
+                Column {
+                    Text(
+                        text = "Riwayat Analisis",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = when {
+                            history.isEmpty() -> "Belum ada hasil analisis"
+                            history.size == 1 -> "1 hasil analisis tersimpan"
+                            else -> "${history.size} hasil analisis tersimpan"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-
-                "FAKE NEWS" -> {
-                    Color.parseColor("#FEF2F2") to Color.parseColor("#FECACA")
-                }
-
-                else -> {
-                    Color.parseColor("#FFFBEB") to Color.parseColor("#FDE68A")
+                if (history.isNotEmpty()) {
+                    TextButton(
+                        onClick = onClearAll,
+                        modifier = Modifier.semantics { contentDescription = "Hapus Semua Riwayat" }
+                    ) {
+                        Text(text = "Hapus Semua", color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
 
-        return GradientDrawable().apply {
+            Spacer(modifier = Modifier.height(16.dp))
 
-            shape =
-                GradientDrawable.RECTANGLE
-
-            setColor(
-                backgroundColor
-            )
-
-            setStroke(
-                dp(1),
-                strokeColor
-            )
-
-            cornerRadius =
-                dp(50).toFloat()
-        }
-    }
-
-    // =========================================================
-    // RESULT TEXT COLOR
-    // =========================================================
-
-    private fun getPredictionTextColor(
-        prediction: String
-    ): Int {
-
-        return when (
-            prediction.uppercase(
-                Locale.ROOT
-            )
-        ) {
-
-            "REAL NEWS" -> {
-
-                Color.parseColor(
-                    "#15803D"
-                )
-            }
-
-            "FAKE NEWS" -> {
-
-                Color.parseColor(
-                    "#C62828"
-                )
-            }
-
-            else -> {
-
-                Color.parseColor(
-                    "#B45309"
-                )
+            if (history.isEmpty()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Text(
+                            text = "Belum Ada Riwayat",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Hasil analisis berita Anda akan tersimpan otomatis secara lokal di perangkat.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(history, key = { it.id }) { item ->
+                        HistoryCard(item = item, onDelete = { onDeleteItem(item.id) })
+                    }
+                }
             }
         }
     }
+}
 
-    // =========================================================
-    // FORMAT DATE
-    // =========================================================
-
-    private fun formatDate(
-        timestamp: Long
-    ): String {
-
-        if (timestamp <= 0L) {
-
-            return ""
-        }
-
-        val formatter =
-            SimpleDateFormat(
-                "dd MMM yyyy • HH:mm",
-                Locale.forLanguageTag(
-                    "id-ID"
-                )
-            )
-
-        return formatter.format(
-            Date(
-                timestamp
-            )
-        )
+@Composable
+private fun HistoryCard(
+    item: DetectionHistory,
+    onDelete: () -> Unit
+) {
+    val badgeColor = when (item.prediction.uppercase(Locale.ROOT)) {
+        "REAL NEWS" -> Color(0xFF15803D)
+        "FAKE NEWS" -> Color(0xFFC62828)
+        else -> Color(0xFFB45309)
+    }
+    val dateText = if (item.timestamp > 0L) {
+        SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.forLanguageTag("id-ID")).format(Date(item.timestamp))
+    } else {
+        ""
     }
 
-    // =========================================================
-    // DP HELPER
-    // =========================================================
-
-    private fun dp(
-        value: Int
-    ): Int {
-
-        return (
-                value *
-                        resources.displayMetrics.density
-                ).toInt()
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "● ${item.prediction}",
+                    color = badgeColor,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = dateText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = item.title.ifBlank { "Tanpa Judul" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = item.content,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = onDelete,
+                    modifier = Modifier.semantics { contentDescription = "Hapus Riwayat ${item.id}" }
+                ) {
+                    Text(text = "Hapus Riwayat", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
     }
 }
