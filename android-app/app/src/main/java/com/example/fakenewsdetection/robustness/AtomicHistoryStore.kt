@@ -3,10 +3,9 @@ package com.example.fakenewsdetection.robustness
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 data class PersistedHistoryRecord(
     val id: Long,
@@ -47,13 +46,24 @@ class AtomicHistoryStore(
                 throw IOException("Gagal membuat direktori penyimpanan")
             }
             val tmp = File(parent, "${target.name}.tmp")
-            tmp.writeBytes(bytes)
-            Files.move(
-                tmp.toPath(),
-                target.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE
-            )
+            FileOutputStream(tmp).use { fos ->
+                fos.write(bytes)
+                fos.fd.sync()
+            }
+            // API 24-compatible atomic replace (tanpa java.nio.file.Files yang butuh API 26)
+            if (tmp.renameTo(target)) return
+            val backup = File(parent, "${target.name}.bak")
+            if (backup.exists()) backup.delete()
+            if (target.exists() && !target.renameTo(backup)) {
+                tmp.delete()
+                throw IOException("Gagal mengganti berkas penyimpanan secara atomik")
+            }
+            if (!tmp.renameTo(target)) {
+                if (backup.exists()) backup.renameTo(target)
+                tmp.delete()
+                throw IOException("Gagal memindahkan berkas sementara ke target")
+            }
+            if (backup.exists()) backup.delete()
         }
     }
 
