@@ -1,6 +1,7 @@
 package com.example.fakenewsdetection.domain
 
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 
 object DomainInputValidator {
     const val MAX_COMBINED_CHARS: Int = 10_000
@@ -18,14 +19,14 @@ object DomainInputValidator {
     }
 }
 
-class ClassifyNewsUseCase @Inject constructor(private val engine: NewsAnalyzerEngine, private val historyRepository: HistoryRepository) {
-    val isOfflineOnly: Boolean
-        get() = engine.isOfflineOnly
-
-    fun execute(title: String, content: String): NewsClassification {
-        val result = engine.analyze(title, content)
+class ClassifyNewsUseCase @Inject constructor(
+    private val newsAnalysisRepository: NewsAnalysisRepository,
+    private val historyRepository: HistoryRepository
+) {
+    suspend fun execute(title: String, content: String): NewsClassification {
+        val result = newsAnalysisRepository.analyzeNews(title = title, content = content)
         runCatching {
-            historyRepository.save(
+            historyRepository.saveRecord(
                 title = title,
                 content = content,
                 prediction = result.displayLabel,
@@ -37,11 +38,13 @@ class ClassifyNewsUseCase @Inject constructor(private val engine: NewsAnalyzerEn
 }
 
 class ManageHistoryUseCase @Inject constructor(private val historyRepository: HistoryRepository) {
-    fun loadAll(): List<HistoryEntry> = historyRepository.getAll()
-    fun delete(id: Long) = historyRepository.delete(id)
-    fun clearAll() = historyRepository.clearAll()
+    fun observeAll(): Flow<List<HistoryEntry>> = historyRepository.observeHistory()
+    suspend fun loadAll(): List<HistoryEntry> = historyRepository.getHistory()
+    suspend fun delete(id: Long) = historyRepository.deleteRecord(id)
+    suspend fun clearAll() = historyRepository.clearHistory()
 }
 
 class GetGuideSectionsUseCase @Inject constructor(private val guideRepository: GuideRepository) {
-    fun execute(): List<GuideSection> = guideRepository.getGuideSections()
+    fun observe(): Flow<List<GuideSection>> = guideRepository.observeGuideSections()
+    suspend fun execute(): List<GuideSection> = guideRepository.getGuideSections()
 }

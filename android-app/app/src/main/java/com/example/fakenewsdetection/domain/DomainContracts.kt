@@ -1,5 +1,7 @@
 package com.example.fakenewsdetection.domain
 
+import kotlinx.coroutines.flow.Flow
+
 enum class NewsLabel {
     FAKE,
     REAL,
@@ -43,13 +45,19 @@ interface NewsAnalyzerEngine {
     fun analyze(title: String, content: String): NewsClassification
 }
 
+interface NewsAnalysisRepository {
+    suspend fun analyzeNews(title: String, content: String): NewsClassification
+}
+
 interface HistoryRepository {
-    fun getAll(): List<HistoryEntry>
-    fun save(title: String, content: String, prediction: String, score: Double)
-    fun delete(id: Long)
-    fun clearAll()
+    fun observeHistory(): Flow<List<HistoryEntry>>
+    suspend fun getHistory(): List<HistoryEntry>
+    suspend fun saveRecord(title: String, content: String, prediction: String, score: Double)
+    suspend fun deleteRecord(id: Long)
+    suspend fun clearHistory()
 }
 
 interface GuideRepository {
-    fun getGuideSections(): List<GuideSection>
+    fun observeGuideSections(): Flow<List<GuideSection>>
+    suspend fun getGuideSections(): List<GuideSection>
 }
