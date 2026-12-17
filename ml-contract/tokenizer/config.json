@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "fake_news_detection_en_v13",
+  "model_version": "1.3.0",
+  "language": "en",
+  "vectorizer_file": "tokenizer/vectorizer_en_v13.json.gz",
+  "cleaning": {
+    "lowercase": true,
+    "remove_urls": true,
+    "url_regex": "http\\S+|www\\S+",
+    "remove_html": true,
+    "html_regex": "<.*?>",
+    "remove_reuters": true,
+    "reuters_regex": "\\breuters\\b",
+    "remove_numbers": true,
+    "number_regex": "\\d+",
+    "delete_punctuation": true,
+    "punctuation_chars": "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    "collapse_whitespace": true
+  },
+  "word_vectorizer": {
+    "analyzer": "word",
+    "token_pattern": "[\\w]{2,}",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "max_features": 100000,
+    "sublinear_tf": true,
+    "norm": "l2",
+    "stop_words_count": 318,
+    "oov_policy": "ignore",
+    "padding": "none",
+    "truncation": "none"
+  },
+  "char_vectorizer": {
+    "analyzer": "char_wb",
+    "ngram_range": [
+      3,
+      5
+    ],
+    "max_features": 50000,
+    "sublinear_tf": true,
+    "norm": "l2",
+    "oov_policy": "ignore",
+    "padding": "word_boundary_space",
+    "truncation": "none"
+  },
+  "decision_policy": {
+    "class_order": [
+      "FAKE",
+      "REAL"
+    ],
+    "confidence_threshold": 0.549834,
+    "margin_threshold": 0.2,
+    "abstain_label": "UNCERTAIN",
+    "abstain_class_id": -1
+  }
+}
