@@ -75,11 +75,10 @@ ID_REMOVE_PATTERNS = [
         r"\bdemikian klaim\b", r"\bdalam kategori\b", r"\bmasuk ke dalam kategori\b",
         r"\bnarasi\b", r"\bklaim\b", r"\bhoax\b", r"\bhoaks\b", r"\bfoto hoaks\b",
         r"\bturnbackhoax\b", r"\boleh akun\b", r"\bakun facebook\b", r"\bakun twitter\b",
-        r"\bakun instagram\b", r"\bdibagikan oleh\b", r"\beditor\b", r"\penulis\b",
+        r"\bakun instagram\b", r"\bdibagikan oleh\b", r"\beditor\b", r"\bpenulis\b",
         r"\breporter\b", r"\bsumber\b"
     ]
 ]
-ID_REMOVE_PATTERNS[-3] = re.compile(r"\bpenulis\b", re.IGNORECASE)
 ID_NAME_PATTERNS = [
     re.compile(p, re.IGNORECASE) for p in [
         r"\bbentang febrylian\b", r"\bfebrylian\b", r"\bjulnis firmansyah\b",

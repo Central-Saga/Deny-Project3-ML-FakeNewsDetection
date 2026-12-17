@@ -1,5 +1,6 @@
 # Dataset
 *.csv
+!reports/*.csv
 *.zip
 
 # Model Machine Learning
