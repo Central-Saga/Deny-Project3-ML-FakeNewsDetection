@@ -1,7 +1,8 @@
 package com.example.fakenewsdetection.core
 
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 
 interface DispatcherProvider {
     val main: CoroutineDispatcher
@@ -9,11 +10,12 @@ interface DispatcherProvider {
     val io: CoroutineDispatcher
 }
 
-class DefaultDispatcherProvider : DispatcherProvider {
-    override val main: CoroutineDispatcher = Dispatchers.Main
-    override val default: CoroutineDispatcher = Dispatchers.Default
-    override val io: CoroutineDispatcher = Dispatchers.IO
-}
+@Singleton
+class DefaultDispatcherProvider @Inject constructor(
+    @param:DefaultDispatcher override val default: CoroutineDispatcher,
+    @param:IoDispatcher override val io: CoroutineDispatcher,
+    @param:MainDispatcher override val main: CoroutineDispatcher
+) : DispatcherProvider
 
 object SafeErrorFormatter {
     fun format(error: Throwable): String = when (error) {
