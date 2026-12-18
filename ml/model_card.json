@@ -291,15 +291,16 @@
     ]
   },
   "input_rules": {
-    "empty_or_whitespace_only": "Ditolak oleh validasi UI/input sebelum memanggil inferensi; jika dipaksa ke vectorizer menghasilkan vektor nol dan skor bias mentah.",
+    "empty_or_whitespace_only": "Ditolak oleh validasi UI/input (DomainInputValidator) sebelum memanggil inferensi; jika dipaksa ke vectorizer menghasilkan vektor nol dan skor bias mentah.",
     "very_short_text": "Teks di bawah 5 kata diberi peringatan keterbatasan konteks dan berisiko tinggi masuk zona UNCERTAIN atau skor ekstrem.",
-    "very_long_text": "Tidak ada pemotongan paksa (truncation=none) pada TF-IDF; seluruh token dihitung frekuensinya dengan sublinear_tf (1 + ln(tf)) lalu dinormalisasi L2 sehingga panjang artikel tidak meledakkan skala vektor.",
+    "very_long_text": "Di sisi UI Android, gabungan judul dan isi dibatasi maksimum 10.000 karakter (DomainInputValidator.MAX_COMBINED_CHARS) sebelum alokasi tensor; di sisi vectorizer TF-IDF tidak ada truncation paksa dan seluruh token dihitung frekuensinya dengan sublinear_tf (1 + ln(tf)) lalu dinormalisasi L2 sehingga panjang artikel tidak meledakkan skala vektor.",
     "urls_html_numbers_and_special_chars": "URL, tag HTML, kata 'reuters', dan angka diganti spasi; seluruh tanda baca ASCII dihapus (bukan diganti spasi) agar paritas 1-to-1 dengan TextPreprocessor.kt.",
     "mixed_case_capitalization": "Seluruh teks dikonversi ke huruf kecil (Locale.ROOT / str.lower()) sebelum ekstraksi fitur.",
-    "out_of_vocabulary_tokens": "Token yang tidak terdapat pada 100k vocab kata maupun 50k vocab karakter diabaikan (oov_policy=ignore); jika 100% OOV, vektor fitur bernilai nol dan prediksi bergantung pada intercept."
+    "out_of_vocabulary_tokens": "Token yang tidak terdapat pada 100k vocab kata maupun 50k vocab karakter diabaikan (oov_policy=ignore); jika 100% OOV, vektor fitur bernilai nol dan prediksi bergantung pada intercept.",
+    "language_scope": "Model kontrak utama (fake_news_detection_en_v13) ditujukan untuk teks berbahasa Inggris (en); untuk input berbahasa Indonesia (id), aplikasi Android memiliki deteksi bahasa dan rute terpisah serta memperingatkan pengguna apabila teks di luar cakupan bahasa utama."
   },
   "checkpoint_selection": {
-    "validation_protocol": "Evaluasi perbandingan model pada split stratified 80:20 (seed=42) dan verifikasi paritas ONNX Python vs Kotlin (toleransi 1e-3, 20/20 sampel EN PASS).",
+    "validation_protocol": "Pemilihan checkpoint dan ambang selective prediction dilakukan pada split validasi (validation split / data/splits/val.csv, tanpa menyentuh split test) serta diverifikasi paritas ONNX Python vs Kotlin (toleransi 1e-3, 20/20 sampel EN PASS).",
     "candidates_evaluated": [
       {
         "candidate": "Multinomial Naive Bayes (TF-IDF 50k)",
@@ -450,9 +451,11 @@
   },
   "pretrained_weights": {
     "used": false,
-    "source": "none (trained from scratch on ISOT Fake News Dataset)",
-    "version": "N/A - trained from scratch",
-    "license": "Project-owned weights (MIT repository license; no third-party pretrained checkpoints)"
+    "pretrained_weights_used": false,
+    "source": "Trained from scratch on ISOT Fake News Dataset without external pretrained weights",
+    "version": "scratch-v1.3.0 (no external pretrained checkpoint)",
+    "license": "Project-owned weights under MIT repository license (no third-party pretrained checkpoints)",
+    "details": "Trained from scratch without external pretrained weights; all training and exported ONNX artifacts are released under the project MIT license."
   },
   "evaluation_protocol": {
     "label_universe": ["FAKE", "REAL"],
@@ -546,17 +549,21 @@
     }
   },
   "reproducibility": {
-    "git_commit": "29c05bb3e3df5530140f3c8e6ff05e18aa28c203",
+    "git_commit": "207c5981403ecc83ee07f992106d7b617b25fd45",
+    "model_export_commit": "29c05bb3e3df5530140f3c8e6ff05e18aa28c203",
     "random_seed": 42,
     "config_files": [
       "ml-contract/model_manifest.json",
       "ml-contract/tokenizer/config.json",
+      "ml/dataset_card.json",
+      "data/splits/split_summary.json",
       "requirements-src.txt"
     ],
     "scripts": [
       "src/train.py",
       "src/export_android.py",
       "src/build_ml_contract.py",
+      "src/build_splits.py",
       "src/evaluate_contract.py",
       "src/predict_contract.py"
     ],
@@ -564,12 +571,19 @@
       "name": "ISOT Fake News Dataset",
       "version": "2017-ISOT-v1",
       "source": "ISOT Research Lab, University of Victoria",
+      "dataset_card_path": "ml/dataset_card.json",
       "split_strategy": "stratified_train_test_80_20",
       "total_samples": 44898,
       "train_samples": 35918,
       "test_samples": 8980,
       "contract_eval_split": "data/contract_test_set.jsonl",
-      "contract_eval_samples": 60
+      "contract_eval_samples": 60,
+      "audit_splits_summary": "data/splits/split_summary.json",
+      "audit_split_counts": {
+        "train": 120,
+        "val": 40,
+        "test": 60
+      }
     },
     "artifact_digests": {
       "model_path": "ml-contract/model.onnx",

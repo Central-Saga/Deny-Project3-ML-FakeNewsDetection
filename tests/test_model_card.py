@@ -20,8 +20,21 @@ MANIFEST_PATH = CONTRACT_DIR / "model_manifest.json"
 LABELS_PATH = CONTRACT_DIR / "labels.txt"
 ONNX_PATH = CONTRACT_DIR / "model.onnx"
 EVAL_REPORT_PATH = ROOT / "reports" / "evaluation_report.json"
+SPLIT_SUMMARY_PATH = ROOT / "data" / "splits" / "split_summary.json"
+DATASET_CARD_PATH = ROOT / "ml" / "dataset_card.json"
 
-FORBIDDEN_PLACEHOLDERS = ("TODO", "TBD", "FIXME", "<isi>", "PLACEHOLDER")
+FORBIDDEN_PLACEHOLDERS = (
+    "TODO",
+    "TBD",
+    "FIXME",
+    "<isi>",
+    "N/A",
+    "PLACEHOLDER",
+    "LOREM",
+    "COMING SOON",
+    "XXX",
+    "???",
+)
 
 
 def find_invalid_values(obj: Any, path: str = "$") -> list[str]:
@@ -62,6 +75,8 @@ class TestModelCard(unittest.TestCase):
             if line.strip()
         ]
         cls.eval_report = json.loads(EVAL_REPORT_PATH.read_text(encoding="utf-8"))
+        cls.split_summary = json.loads(SPLIT_SUMMARY_PATH.read_text(encoding="utf-8"))
+        cls.dataset_card = json.loads(DATASET_CARD_PATH.read_text(encoding="utf-8"))
 
     def test_model_card_file_exists_and_is_valid_json(self) -> None:
         self.assertTrue(MODEL_CARD_PATH.exists(), f"Missing {MODEL_CARD_PATH}")
@@ -251,6 +266,13 @@ class TestModelCard(unittest.TestCase):
         comp_map = {b["name"]: b for b in c["baselines"]["contract_test_split"]["comparators"]}
         self.assertEqual(comp_map["majority_class"]["macro_f1"], r["baselines"]["majority_class"]["macro_f1"])
         self.assertEqual(comp_map["keyword_heuristic"]["macro_f1"], r["baselines"]["keyword_heuristic"]["macro_f1"])
+
+        # Cross-consistency with ml/dataset_card.json and data/splits/split_summary.json
+        self.assertEqual(c["reproducibility"]["dataset"]["version"], self.dataset_card["dataset_version"])
+        split_counts = c["reproducibility"]["dataset"]["audit_split_counts"]
+        self.assertEqual(split_counts["train"], self.split_summary["splits"]["train"]["num_rows"])
+        self.assertEqual(split_counts["val"], self.split_summary["splits"]["val"]["num_rows"])
+        self.assertEqual(split_counts["test"], self.split_summary["splits"]["test"]["num_rows"])
 
 
 if __name__ == "__main__":
