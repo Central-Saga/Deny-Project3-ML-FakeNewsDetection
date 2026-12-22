@@ -15,6 +15,6 @@ class DefaultNewsAnalysisRepository @Inject constructor(
 ) : NewsAnalysisRepository {
 
     override suspend fun analyzeNews(title: String, content: String): NewsClassification = withContext(dispatchers.default) {
-        engine.analyze(title = title, content = content)
+        engine.classify(title = title, content = content)
     }
 }

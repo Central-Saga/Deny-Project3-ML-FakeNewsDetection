@@ -42,6 +42,8 @@ interface NewsAnalyzerEngine {
     val isOfflineOnly: Boolean
         get() = true
 
+    suspend fun classify(title: String, content: String): NewsClassification = analyze(title, content)
+
     fun analyze(title: String, content: String): NewsClassification
 }
 

@@ -1,15 +1,26 @@
 package com.example.fakenewsdetection.audit
 
 import com.example.fakenewsdetection.FakeNewsClassifier
+import com.example.fakenewsdetection.domain.DetectedNewsLanguage
+import com.example.fakenewsdetection.domain.NewsLabel
+import com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine
 import com.example.fakenewsdetection.robustness.DetectionController
 import com.example.fakenewsdetection.robustness.DetectionUiState
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +47,61 @@ class AuditConcurrencyAndStateTest {
             assertTrue(workerThreadName.get().isNotBlank())
             assertNotEquals("Inference must not execute on caller/main thread", callerThreadName, workerThreadName.get())
             assertTrue(controller.state is DetectionUiState.Success)
+        }
+    }
+
+    @Test
+    fun audit_AND_05_06() {
+        val callerThreadName = Thread.currentThread().name
+        val inferenceThreadName = AtomicReference("")
+        val dispatchCount = AtomicInteger(0)
+        val workerExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "Audit-ML-Default-Worker")
+        }
+        try {
+            val baseDispatcher = workerExecutor.asCoroutineDispatcher()
+            val recordingDispatcher = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) {
+                    dispatchCount.incrementAndGet()
+                    baseDispatcher.dispatch(context, block)
+                }
+            }
+            val engine = OnnxNewsAnalyzerEngine.createForTesting(dispatcher = recordingDispatcher) { _, _ ->
+                inferenceThreadName.set(Thread.currentThread().name)
+                FakeNewsClassifier.PredictionResult(
+                    FakeNewsClassifier.LABEL_REAL,
+                    1.75,
+                    FakeNewsClassifier.ModelLanguage.ENGLISH
+                )
+            }
+
+            val result = runBlocking {
+                engine.classify(
+                    title = "Off-main ML title",
+                    content = "Official statement verifying off-main-thread ONNX execution."
+                )
+            }
+
+            assertTrue("Injected default dispatcher must be used for ML classify", dispatchCount.get() >= 1)
+            assertNotEquals("ML inference must not run on caller/main thread", callerThreadName, inferenceThreadName.get())
+            assertTrue(
+                "Expected Audit-ML-Default-Worker, got ${inferenceThreadName.get()}",
+                inferenceThreadName.get().startsWith("Audit-ML-Default-Worker")
+            )
+            assertEquals(NewsLabel.REAL, result.label)
+            assertEquals(DetectedNewsLanguage.ENGLISH, result.language)
+            assertTrue(result.score.isFinite())
+
+            val mlFile = listOf(
+                File("src/main/java/com/example/fakenewsdetection/ml/OnnxNewsAnalyzerEngine.kt"),
+                File("app/src/main/java/com/example/fakenewsdetection/ml/OnnxNewsAnalyzerEngine.kt")
+            ).first { it.isFile }
+            val mlSrc = mlFile.readText()
+            assertTrue("ml/ must define suspend fun classify", mlSrc.contains("suspend fun classify"))
+            assertTrue("ml/ must switch threads via withContext", mlSrc.contains("withContext("))
+            assertFalse("ml/ must not import Context", mlSrc.contains("android.content.Context"))
+        } finally {
+            workerExecutor.shutdownNow()
         }
     }
 
