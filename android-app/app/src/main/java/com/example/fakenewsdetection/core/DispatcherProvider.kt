@@ -12,10 +12,14 @@ interface DispatcherProvider {
 
 @Singleton
 class DefaultDispatcherProvider @Inject constructor(
-    @param:DefaultDispatcher override val default: CoroutineDispatcher,
-    @param:IoDispatcher override val io: CoroutineDispatcher,
-    @param:MainDispatcher override val main: CoroutineDispatcher
-) : DispatcherProvider
+    @DefaultDispatcher default: CoroutineDispatcher,
+    @IoDispatcher io: CoroutineDispatcher,
+    @MainDispatcher main: CoroutineDispatcher
+) : DispatcherProvider {
+    override val default: CoroutineDispatcher = default
+    override val io: CoroutineDispatcher = io
+    override val main: CoroutineDispatcher = main
+}
 
 object SafeErrorFormatter {
     fun format(error: Throwable): String = when (error) {

@@ -1,13 +1,12 @@
 package com.example.fakenewsdetection.ml
 
-import android.content.Context
+import android.content.res.AssetManager
 import com.example.fakenewsdetection.FakeNewsClassifier
 import com.example.fakenewsdetection.core.DefaultDispatcher
 import com.example.fakenewsdetection.domain.DetectedNewsLanguage
 import com.example.fakenewsdetection.domain.NewsAnalyzerEngine
 import com.example.fakenewsdetection.domain.NewsClassification
 import com.example.fakenewsdetection.domain.NewsLabel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,12 +18,14 @@ import kotlinx.coroutines.CoroutineDispatcher
  */
 @Singleton
 class OnnxNewsAnalyzerEngine @Inject constructor(
-    @param:ApplicationContext private val appContext: Context,
-    @param:DefaultDispatcher val inferenceDispatcher: CoroutineDispatcher
+    private val assetManager: AssetManager,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
 ) : NewsAnalyzerEngine,
     AutoCloseable {
 
-    private val delegate = lazy { FakeNewsClassifier(appContext) }
+    val inferenceDispatcher: CoroutineDispatcher = defaultDispatcher
+
+    private val delegate = lazy { FakeNewsClassifier(assetManager) }
 
     override val isOfflineOnly: Boolean = true
 

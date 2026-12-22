@@ -138,4 +138,42 @@ class HiltDependencyInjectionAuditTest {
         }.map { it.name }
         assertEquals("0 hardcoded Dispatchers.IO/Default outside di/", emptyList<String>(), hardcodedDispatchers)
     }
+
+    @Test
+    fun test_no_singleton_or_ml_or_data_class_stores_context_field_or_uses_param_application_context() {
+        val allMainKt = pkgRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val paramQualifierHits = mutableListOf<String>()
+        val contextFieldHits = mutableListOf<String>()
+        val missingAppCtxQualifierHits = mutableListOf<String>()
+
+        val contextFieldRe = Regex("""\b(val|var)\s+\w+\s*:\s*Context\b""")
+        val diContextParamRe = Regex("""(?:@Inject\s+constructor|@Provides[\s\S]{0,120}?fun\s+\w+)\s*\([^)]*\bContext\b[^)]*\)""")
+
+        for (file in allMainKt) {
+            val text = file.readText()
+            if (text.contains("@param:")) {
+                paramQualifierHits.add(file.name)
+            }
+            val isGuardedLayer = text.contains("@Singleton") ||
+                file.path.contains("${File.separator}ml${File.separator}") ||
+                file.path.contains("${File.separator}data${File.separator}") ||
+                file.path.contains("${File.separator}di${File.separator}") ||
+                file.path.contains("${File.separator}core${File.separator}") ||
+                file.name.endsWith("ViewModel.kt")
+            if (isGuardedLayer && contextFieldRe.containsMatchIn(text)) {
+                contextFieldHits.add(file.name)
+            }
+            diContextParamRe.findAll(text).forEach { match ->
+                if (!match.value.contains("@ApplicationContext")) {
+                    missingAppCtxQualifierHits.add("${file.name}: ${match.value.take(80)}")
+                }
+            }
+        }
+
+        val engineSrc = File(pkgRoot, "ml/OnnxNewsAnalyzerEngine.kt").readText()
+        assertFalse("OnnxNewsAnalyzerEngine must not import Context", engineSrc.contains("android.content.Context"))
+        assertEquals("0 @param: qualifier prefixes allowed in app/src/main", emptyList<String>(), paramQualifierHits)
+        assertEquals("0 Context val/var fields allowed in @Singleton/ml/data/di/core/ViewModel", emptyList<String>(), contextFieldHits)
+        assertEquals("Every DI Context parameter must use @ApplicationContext", emptyList<String>(), missingAppCtxQualifierHits)
+    }
 }

@@ -1,5 +1,7 @@
 package com.example.fakenewsdetection.di
 
+import android.content.Context
+import android.content.res.AssetManager
 import android.util.Log
 import com.example.fakenewsdetection.robustness.AppRoute
 import com.example.fakenewsdetection.robustness.RedactingDiagnosticLogger
@@ -7,6 +9,7 @@ import com.example.fakenewsdetection.robustness.SafeNavigationRouter
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -17,6 +20,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideAssetManager(@ApplicationContext context: Context): AssetManager = context.assets
 
     @Provides
     @Singleton
