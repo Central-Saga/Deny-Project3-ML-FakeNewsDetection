@@ -210,6 +210,10 @@ class DetectionController(
             Runnable {
                 var permitAcquired = false
                 try {
+                    if (!closed.get() && activeRequestId.get() == reqId) {
+                        // Bersihkan flag interupsi sisa dari task lama pada thread pool bersama.
+                        Thread.interrupted()
+                    }
                     inferencePermits.acquire()
                     permitAcquired = true
                     queuedInferences.decrementAndGet()
@@ -276,6 +280,7 @@ class DetectionController(
                     } else {
                         inferencePermits.release()
                     }
+                    Thread.interrupted()
                 }
             }
         )
