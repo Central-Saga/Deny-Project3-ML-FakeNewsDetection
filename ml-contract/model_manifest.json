@@ -38,6 +38,7 @@
       "numpy": "2.5.4"
     }
   },
+  "model_file": "model.onnx",
   "model_path": "model.onnx",
   "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6",
   "labels_path": "labels.txt",

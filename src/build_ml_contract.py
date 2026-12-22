@@ -554,6 +554,7 @@ def main() -> None:
             },
         },
         # Top-level canonical paths & digests
+        "model_file": "model.onnx",
         "model_path": "model.onnx",
         "model_sha256": model_sha256,
         "labels_path": "labels.txt",

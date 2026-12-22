@@ -71,6 +71,20 @@ val prepareRobolectricDeps by tasks.registering(Copy::class) {
     into(robolectricDepsDir)
 }
 
+val mlContractDir = rootProject.file("../ml-contract")
+val generatedMlAssetsDir = layout.buildDirectory.dir("generated/mlAssets")
+
+val syncMlAssets by tasks.registering(Sync::class) {
+    from(mlContractDir) {
+        include("model.onnx", "model_manifest.json", "labels.txt")
+    }
+    into(generatedMlAssetsDir)
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(syncMlAssets)
+}
+
 android {
     namespace = "com.example.fakenewsdetection"
     compileSdk {
@@ -131,6 +145,12 @@ android {
     androidResources {
         // Hindari kompresi ganda pada artefak model biner/GZIP di dalam APK
         noCompress += listOf("gz", "onnx")
+    }
+
+    sourceSets {
+        getByName("main") {
+            assets.directories.add(generatedMlAssetsDir.get().asFile.absolutePath)
+        }
     }
 
     compileOptions {
