@@ -76,7 +76,7 @@ val generatedMlAssetsDir = layout.buildDirectory.dir("generated/mlAssets")
 
 val syncMlAssets by tasks.registering(Sync::class) {
     from(mlContractDir) {
-        include("model.onnx", "model_manifest.json", "labels.txt")
+        include("model.onnx", "model_manifest.json", "labels.txt", "normalization.json")
     }
     into(generatedMlAssetsDir)
 }
