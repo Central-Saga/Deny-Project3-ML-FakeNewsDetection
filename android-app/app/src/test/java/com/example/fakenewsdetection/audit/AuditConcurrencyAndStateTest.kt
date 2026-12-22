@@ -143,13 +143,22 @@ class AuditConcurrencyAndStateTest {
     fun audit_AND_05_08() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val finished = CountDownLatch(1)
         val observed = CopyOnWriteArrayList<DetectionUiState>()
 
         val engine = object : NewsClassifierEngine {
             override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult {
-                started.countDown()
-                release.await(2, TimeUnit.SECONDS)
-                return FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -1.5, FakeNewsClassifier.ModelLanguage.ENGLISH)
+                try {
+                    started.countDown()
+                    release.await(2, TimeUnit.SECONDS)
+                    return FakeNewsClassifier.PredictionResult(
+                        FakeNewsClassifier.LABEL_FAKE,
+                        -1.5,
+                        FakeNewsClassifier.ModelLanguage.ENGLISH
+                    )
+                } finally {
+                    finished.countDown()
+                }
             }
         }
 
@@ -160,7 +169,7 @@ class AuditConcurrencyAndStateTest {
 
         controller.onScreenExited()
         release.countDown()
-        Thread.sleep(50)
+        assertTrue("Worker must finish cleanly after screen exit release", finished.await(5, TimeUnit.SECONDS))
 
         assertTrue("No stale Success should be published after exit", observed.none { it is DetectionUiState.Success })
         assertTrue(controller.state !is DetectionUiState.Success)
@@ -198,13 +207,14 @@ class AuditConcurrencyAndStateTest {
     @Test
     fun audit_AND_05_10() {
         val aStarted = CountDownLatch(1)
+        val aBlockGate = CountDownLatch(1)
         val aInterrupted = CountDownLatch(1)
 
         val engine = object : NewsClassifierEngine {
             override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = if (title == "A") {
                 aStarted.countDown()
                 try {
-                    Thread.sleep(5_000)
+                    aBlockGate.await(5, TimeUnit.SECONDS)
                 } catch (e: InterruptedException) {
                     aInterrupted.countDown()
                     throw e

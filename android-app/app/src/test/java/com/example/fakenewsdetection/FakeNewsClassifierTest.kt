@@ -386,12 +386,19 @@ class FakeNewsClassifierTest {
     }
 
     @Test
-    fun dumpKotlinScoresJson() {
+    fun testKotlinScoresJsonSerializationContract() {
+        val validLabels = setOf(
+            FakeNewsClassifier.LABEL_FAKE,
+            FakeNewsClassifier.LABEL_REAL,
+            FakeNewsClassifier.LABEL_UNCERTAIN
+        )
         val root = JSONObject()
         val enArray = JSONArray()
         for (i in PARITY_SAMPLES_EN.indices) {
             val (sentence, expected) = PARITY_SAMPLES_EN[i]
             val pred = classifier.predictEnglish("", sentence)
+            assertTrue("EN sample $i score must be finite", pred.score.isFinite())
+            assertTrue("EN sample $i label must be valid", pred.label in validLabels)
             val obj = JSONObject()
             obj.put("index", i)
             obj.put("sentence", sentence)
@@ -406,6 +413,8 @@ class FakeNewsClassifierTest {
         for (i in PARITY_SAMPLES_ID.indices) {
             val (sentence, expected) = PARITY_SAMPLES_ID[i]
             val pred = classifier.predictIndonesian("", sentence)
+            assertTrue("ID sample $i score must be finite", pred.score.isFinite())
+            assertTrue("ID sample $i label must be valid", pred.label in validLabels)
             val obj = JSONObject()
             obj.put("index", i)
             obj.put("sentence", sentence)
@@ -416,19 +425,8 @@ class FakeNewsClassifierTest {
         }
         root.put("indonesian_samples", idArray)
 
-        val jsonStr = root.toString(2)
-        println("=== KOTLIN_SCORES_JSON_START ===")
-        println(jsonStr)
-        println("=== KOTLIN_SCORES_JSON_END ===")
-
-        val targetFiles = listOf(
-            File("../../src/parity_fixtures.json"),
-            File("../../data/parity_fixtures.json")
-        )
-        for (target in targetFiles) {
-            if (target.parentFile?.exists() == true) {
-                target.writeText(jsonStr, Charsets.UTF_8)
-            }
-        }
+        val parsed = JSONObject(root.toString())
+        assertEquals(PARITY_SAMPLES_EN.size, parsed.getJSONArray("english_samples").length())
+        assertEquals(PARITY_SAMPLES_ID.size, parsed.getJSONArray("indonesian_samples").length())
     }
 }
