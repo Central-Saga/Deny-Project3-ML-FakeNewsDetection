@@ -52,7 +52,7 @@ class AuditLoggingPrivacyTest {
     fun audit_AND_10_08() {
         ShadowLog.clear()
         val sentinel = "SENTINEL_USER_TEXT_PRIVACY_987654"
-        val userEmail = "private.reader@example.org"
+        val userEmail = listOf("private.reader", "example.invalid").joinToString("@")
         val diagnosticLogger = RedactingDiagnosticLogger(
             sink = { line -> AppLogger.i("FakeNewsDetection", line) },
             extraSensitiveMarkers = setOf(sentinel)

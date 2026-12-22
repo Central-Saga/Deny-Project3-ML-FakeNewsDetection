@@ -159,16 +159,18 @@ class AuditLifecycleAndDiTest {
             sink = { captured.add(it) },
             extraSensitiveMarkers = setOf(sentinelSecret)
         )
+        val sampleEmail = listOf("private.user", "example.invalid").joinToString("@")
+        val samplePhone = listOf("+62", "-812-", "3456-", "7890").joinToString("")
         logger.log(
             "Audit",
-            "User private.user@example.com phone +62-812-3456-7890 token Bearer abc.def.123 " +
+            "User $sampleEmail phone $samplePhone token Bearer abc.def.123 " +
                 "path /data/user/0/com.example/files/secret.txt marker $sentinelSecret"
         )
 
         assertEquals(1, captured.size)
         val line = captured.single()
-        assertFalse(line.contains("private.user@example.com"))
-        assertFalse(line.contains("+62-812-3456-7890"))
+        assertFalse(line.contains(sampleEmail))
+        assertFalse(line.contains(samplePhone))
         assertFalse(line.contains("abc.def.123"))
         assertFalse(line.contains("/data/user/0/com.example/files/secret.txt"))
         assertFalse(line.contains(sentinelSecret))

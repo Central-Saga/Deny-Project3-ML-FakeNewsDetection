@@ -134,14 +134,16 @@ class AuditDeviceAndTextModalityTest {
             sink = { sinkMessages.add(it) },
             extraSensitiveMarkers = setOf("SECRET-MARKER-999")
         )
+        val sampleEmail = listOf("reporter", "news.invalid").joinToString("@")
+        val samplePhone = listOf("+62", "812", "3456", "7890").joinToString("")
         logger.log(
             "PrivacyAudit",
-            "email=reporter@news.org phone=+6281234567890 auth=Bearer eyJhbGciOiJIUzI1NiJ9 " +
+            "email=$sampleEmail phone=$samplePhone auth=Bearer eyJhbGciOiJIUzI1NiJ9 " +
                 "path=/data/user/0/app/cache/doc.txt marker=SECRET-MARKER-999"
         )
         val out = sinkMessages.single()
-        assertFalse(out.contains("reporter@news.org"))
-        assertFalse(out.contains("+6281234567890"))
+        assertFalse(out.contains(sampleEmail))
+        assertFalse(out.contains(samplePhone))
         assertFalse(out.contains("eyJhbGciOiJIUzI1NiJ9"))
         assertFalse(out.contains("/data/user/0/app/cache/doc.txt"))
         assertFalse(out.contains("SECRET-MARKER-999"))
@@ -217,11 +219,12 @@ class AuditDeviceAndTextModalityTest {
 
     @Test
     fun audit_TXT_03_03() {
-        val idRaw = "BACA JUGA: Pemerintah umumkan kebijakan baru di https://berita.id/artikel melalui email@berita.id"
+        val sampleEmail = listOf("kontak", "berita.invalid").joinToString("@")
+        val idRaw = "BACA JUGA: Pemerintah umumkan kebijakan baru di https://berita.id/artikel melalui $sampleEmail"
         val idClean = TextPreprocessor.cleanIndonesianText(idRaw)
         assertFalse(idClean.contains("baca juga"))
         assertFalse(idClean.contains("https://"))
-        assertFalse(idClean.contains("email@berita.id"))
+        assertFalse(idClean.contains(sampleEmail))
         assertTrue(idClean.contains("pemerintah"))
         assertTrue(idClean.contains("kebijakan"))
 

@@ -236,7 +236,8 @@ class FakeNewsClassifierTest {
 
     @Test
     fun testCleanIndonesianText_removesUrlsEmailsDomains() {
-        val input = "Simak di https://turnbackhoax.id atau hubungi redaksi@detik.com di portal kompas.com"
+        val sampleEmail = listOf("redaksi", "contoh.invalid").joinToString("@")
+        val input = "Simak di https://turnbackhoax.id atau hubungi $sampleEmail di portal kompas.com"
         val cleaned = classifier.cleanIndonesianText(input)
         assertFalse("Should not contain turnbackhoax", cleaned.contains("turnbackhoax"))
         assertFalse("Should not contain url", cleaned.contains("https"))

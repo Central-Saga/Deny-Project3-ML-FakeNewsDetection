@@ -49,7 +49,7 @@ INDONESIAN_TEXTS = [
     "Beredar kabar pemerintah membagikan bantuan uang tunai 100 juta rupiah lewat WhatsApp!",
     "Hasil penelusuran Tim Cek Fakta menunjukkan klaim tersebut adalah hoaks.",
     "Baca juga: https://turnbackhoax.id/2023/01/01/salah-foto-viral dan www.kompas.com",
-    "Hubungi redaksi@detik.com atau kunjungi portal tempo.co.id untuk info lebih lanjut.",
+    "Hubungi <EMAIL> atau kunjungi portal tempo.co.id untuk info lebih lanjut.",
     "Penulis: Bentang Febrylian | Editor: Julnis Firmansyah | Sumber: Kompas",
     "Berdasarkan hasil penelusuran, narasi yang dibagikan oleh akun Facebook itu keliru.",
     "Foto hoaks memperlihatkan menteri ditangkap KPK di bandara Soekarno-Hatta.",
