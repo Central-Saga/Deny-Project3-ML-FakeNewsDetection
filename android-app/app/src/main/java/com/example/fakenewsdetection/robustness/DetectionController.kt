@@ -241,7 +241,8 @@ class DetectionController(
                         else -> "UNCERTAIN"
                     }
 
-                    publish(
+                    publishIfLatest(
+                        reqId,
                         DetectionUiState.Success(
                             requestId = reqId,
                             activeInputKey = inputKey,
@@ -257,23 +258,22 @@ class DetectionController(
                     Thread.interrupted()
                 } catch (t: Throwable) {
                     logger?.log("DetectionController", "Inference error: ${t.message}")
-                    if (!closed.get() && activeRequestId.get() == reqId) {
-                        val canRetryNext = retryAttempt < maxRetries
-                        publish(
-                            DetectionUiState.Error(
-                                requestId = reqId,
-                                activeInputKey = inputKey,
-                                userMessage = UserErrorMapper.toSafeMessage(t),
-                                recoveryAction = if (canRetryNext) {
-                                    "Tekan Coba Lagi untuk mengulang analisis."
-                                } else {
-                                    "Batas percobaan ulang ($maxRetries) tercapai. Ubah input lalu coba lagi."
-                                },
-                                canRetry = canRetryNext,
-                                retryCount = retryAttempt
-                            )
+                    val canRetryNext = retryAttempt < maxRetries
+                    publishIfLatest(
+                        reqId,
+                        DetectionUiState.Error(
+                            requestId = reqId,
+                            activeInputKey = inputKey,
+                            userMessage = UserErrorMapper.toSafeMessage(t),
+                            recoveryAction = if (canRetryNext) {
+                                "Tekan Coba Lagi untuk mengulang analisis."
+                            } else {
+                                "Batas percobaan ulang ($maxRetries) tercapai. Ubah input lalu coba lagi."
+                            },
+                            canRetry = canRetryNext,
+                            retryCount = retryAttempt
                         )
-                    }
+                    )
                 } finally {
                     if (!permitAcquired) {
                         queuedInferences.decrementAndGet()
@@ -286,6 +286,14 @@ class DetectionController(
         )
         inFlightFuture = future
         return future
+    }
+
+    private fun publishIfLatest(reqId: Long, newState: DetectionUiState): Boolean = synchronized(lock) {
+        if (closed.get() || activeRequestId.get() != reqId) {
+            return false
+        }
+        publish(newState)
+        true
     }
 
     private fun publish(newState: DetectionUiState) {
