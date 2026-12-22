@@ -1,6 +1,7 @@
 package com.example.fakenewsdetection
 
 import android.content.Context
+import android.content.res.AssetManager
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import java.io.BufferedInputStream
 import java.io.FileNotFoundException
@@ -16,12 +17,14 @@ class FakeNewsClassifier internal constructor(
 ) : AutoCloseable,
     NewsClassifierEngine {
 
-    constructor(context: Context) : this(
+    constructor(assets: AssetManager) : this(
         assetReader = { fileName ->
-            openAssetStream(context, fileName).use { readAssetText(it) }
+            openAssetStream(assets, fileName).use { readAssetText(it) }
         },
-        onnxScorerProvider = { OnnxSvmScorer(context.applicationContext) }
+        onnxScorerProvider = { OnnxSvmScorer(assets) }
     )
+
+    constructor(context: Context) : this(context.assets)
 
     enum class ModelLanguage {
         ENGLISH,
@@ -47,7 +50,9 @@ class FakeNewsClassifier internal constructor(
          * Membuka stream aset dengan fallback nama file (AAPT2 dapat mengekstrak dan/atau
          * menghapus ekstensi `.gz` saat memaketkan aset ke dalam APK).
          */
-        internal fun openAssetStream(context: Context, fileName: String): InputStream {
+        internal fun openAssetStream(context: Context, fileName: String): InputStream = openAssetStream(context.assets, fileName)
+
+        internal fun openAssetStream(assets: AssetManager, fileName: String): InputStream {
             val candidates = listOf(
                 fileName,
                 fileName.removeSuffix(".gz"),
@@ -59,7 +64,7 @@ class FakeNewsClassifier internal constructor(
             var lastException: Exception? = null
             for (candidate in candidates) {
                 try {
-                    return context.assets.open(candidate)
+                    return assets.open(candidate)
                 } catch (e: Exception) {
                     lastException = e
                 }

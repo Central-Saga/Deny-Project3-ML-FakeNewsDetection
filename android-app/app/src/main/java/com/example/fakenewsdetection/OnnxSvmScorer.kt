@@ -4,16 +4,19 @@ package com.example.fakenewsdetection
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import android.content.Context
+import android.content.res.AssetManager
 import java.nio.FloatBuffer
 
 class OnnxSvmScorer internal constructor(modelBytesEn: ByteArray, modelBytesId: ByteArray) : AutoCloseable {
 
-    constructor(context: Context) : this(
-        modelBytesEn = context.assets.open("fake_news_model_en_v13.onnx")
+    constructor(assets: AssetManager) : this(
+        modelBytesEn = assets.open("fake_news_model_en_v13.onnx")
             .use { it.readBytes() },
-        modelBytesId = context.assets.open("fake_news_model_id_political_v3.onnx")
+        modelBytesId = assets.open("fake_news_model_id_political_v3.onnx")
             .use { it.readBytes() }
     )
+
+    constructor(context: Context) : this(context.assets)
 
     private val environment = OrtEnvironment.getEnvironment()
 
