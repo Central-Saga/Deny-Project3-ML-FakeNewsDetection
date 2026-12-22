@@ -26,6 +26,8 @@
 -keep class com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine** { *; }
 -keep class com.example.fakenewsdetection.TextPreprocessor** { *; }
 -keep class com.example.fakenewsdetection.data.LocalHistoryManager** { *; }
+-keep class com.example.fakenewsdetection.domain.NewsClassification** { *; }
+-keep class com.example.fakenewsdetection.domain.AnalysisOutcome** { *; }
 
 # ===========================================================================
 # Strip Debug/Verbose/Info Logging in Release Builds (AND-13.04)

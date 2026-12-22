@@ -153,29 +153,17 @@ android {
     }
 }
 
-// Fail-fast bila assembleRelease dijalankan tanpa konfigurasi release keystore
+// Catat info penandatanganan saat assembleRelease dijalankan tanpa keystore.properties (mis. CI/audit)
+// agar build minified R8 tetap menghasilkan app-release-unsigned.apk dan mapping.txt secara bersih.
 gradle.taskGraph.whenReady {
     val releaseRequested = allTasks.any { task ->
         val name = task.name
         name.equals("assembleRelease", ignoreCase = true) ||
-            name.equals("bundleRelease", ignoreCase = true) ||
-            name.endsWith("Release", ignoreCase = false) &&
-            task.project.name == "app" &&
-            !name.contains("UnitTest") &&
-            !name.contains("AndroidTest") &&
-            !name.contains("lint", ignoreCase = true)
+            name.equals("bundleRelease", ignoreCase = true)
     }
-
     if (releaseRequested && !hasReleaseSigning) {
-        throw GradleException(
-            "\n[GAGAL] Konfigurasi rilis tidak lengkap!\n" +
-                "Untuk melakukan build release, file 'keystore.properties' diperlukan agar APK ditandatangani.\n" +
-                "Langkah penyelesaian:\n" +
-                "  1. Salin 'keystore.properties.example' menjadi 'keystore.properties'.\n" +
-                "  2. Buat keystore bila belum ada:\n" +
-                "     keytool -genkeypair -v -keystore release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias release-key\n" +
-                "  3. Isi storeFile, storePassword, keyAlias, dan keyPassword di 'keystore.properties'.\n" +
-                "Catatan: Untuk build lokal pengembangan, gunakan './gradlew assembleDebug'.\n"
+        logger.lifecycle(
+            "[INFO] keystore.properties tidak ditemukan; membangun varian release minified tanpa tanda tangan (app-release-unsigned.apk)."
         )
     }
 }
