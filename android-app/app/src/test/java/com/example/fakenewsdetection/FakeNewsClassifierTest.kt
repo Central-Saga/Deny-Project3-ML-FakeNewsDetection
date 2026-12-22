@@ -1,5 +1,6 @@
 package com.example.fakenewsdetection
 
+import com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -103,7 +104,7 @@ class FakeNewsClassifierTest {
                     .use { FakeNewsClassifier.readAssetText(it) }
             },
             onnxScorerProvider = {
-                OnnxSvmScorer(
+                OnnxNewsAnalyzerEngine.createScorerFromBytes(
                     modelBytesEn = findAssetFile("fake_news_model_en_v13.onnx").readBytes(),
                     modelBytesId = findAssetFile("fake_news_model_id_political_v3.onnx").readBytes()
                 )

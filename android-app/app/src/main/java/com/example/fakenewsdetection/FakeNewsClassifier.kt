@@ -2,6 +2,7 @@ package com.example.fakenewsdetection
 
 import android.content.Context
 import android.content.res.AssetManager
+import com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import java.io.BufferedInputStream
 import java.io.FileNotFoundException
@@ -11,9 +12,14 @@ import java.util.zip.GZIPInputStream
 import org.json.JSONArray
 import org.json.JSONObject
 
+interface SvmScorer : AutoCloseable {
+    fun scoreEnglish(wordTfidf: FloatArray, charTfidf: FloatArray): Double
+    fun scoreIndonesian(tfidf: FloatArray): Double
+}
+
 class FakeNewsClassifier internal constructor(
     private val assetReader: (String) -> String,
-    private val onnxScorerProvider: () -> OnnxSvmScorer
+    private val onnxScorerProvider: () -> SvmScorer
 ) : AutoCloseable,
     NewsClassifierEngine {
 
@@ -21,7 +27,7 @@ class FakeNewsClassifier internal constructor(
         assetReader = { fileName ->
             openAssetStream(assets, fileName).use { readAssetText(it) }
         },
-        onnxScorerProvider = { OnnxSvmScorer(assets) }
+        onnxScorerProvider = { OnnxNewsAnalyzerEngine.createScorerFromAssets(assets) }
     )
 
     constructor(context: Context) : this(context.assets)

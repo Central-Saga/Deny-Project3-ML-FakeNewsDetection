@@ -38,6 +38,12 @@ sealed interface DomainValidationResult {
     data class Invalid(val message: String) : DomainValidationResult
 }
 
+sealed interface AnalysisOutcome {
+    data class Confident(val classification: NewsClassification) : AnalysisOutcome
+    data class Uncertain(val score: Double, val reason: String) : AnalysisOutcome
+    data class Failure(val message: String, val recoverable: Boolean) : AnalysisOutcome
+}
+
 interface NewsAnalyzerEngine {
     val isOfflineOnly: Boolean
         get() = true

@@ -23,7 +23,7 @@
 # ML Pipeline & Classifier Classes
 # ===========================================================================
 -keep class com.example.fakenewsdetection.FakeNewsClassifier** { *; }
--keep class com.example.fakenewsdetection.OnnxSvmScorer** { *; }
+-keep class com.example.fakenewsdetection.ml.OnnxNewsAnalyzerEngine** { *; }
 -keep class com.example.fakenewsdetection.TextPreprocessor** { *; }
 -keep class com.example.fakenewsdetection.data.LocalHistoryManager** { *; }
 
