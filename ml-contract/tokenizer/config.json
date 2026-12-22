@@ -59,11 +59,31 @@
   },
   "normalization": {
     "params_file": "normalization.json",
-    "params_sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259",
+    "params_sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2",
     "type": "tfidf_l2",
     "norm": "l2",
     "sublinear_tf": true,
     "use_idf": true,
-    "smooth_idf": true
+    "smooth_idf": true,
+    "unicode_normalization": "none",
+    "lowercase": true,
+    "steps": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ],
+    "order": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ]
   }
 }

@@ -76,15 +76,15 @@
       },
       {
         "path": "tokenizer/config.json",
-        "sha256": "cdfecc461145b116a3feba75ef705fa561ea58554ebc008719e62f4218491ef6",
-        "size_bytes": 1678,
+        "sha256": "23552428e2f4ef4c686cb91a378e37e1b2377b16f04f393b49dbde68786a96da",
+        "size_bytes": 2112,
         "role": "preprocessing_config",
         "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
       },
       {
         "path": "normalization.json",
-        "sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259",
-        "size_bytes": 1759,
+        "sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2",
+        "size_bytes": 1946,
         "role": "normalization_parameters",
         "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
       }
@@ -172,7 +172,46 @@
     "max_features_word": 100000,
     "max_features_char": 50000,
     "preprocessing_version": "1.3.0",
-    "normalization_path": "normalization.json"
+    "normalization_path": "normalization.json",
+    "normalization": {
+      "preprocessing_version": "1.3.0",
+      "type": "tfidf_l2",
+      "norm": "l2",
+      "sublinear_tf": true,
+      "use_idf": true,
+      "smooth_idf": true,
+      "unicode_normalization": "none",
+      "lowercase": true,
+      "text_steps": [
+        "lowercase",
+        "remove_urls",
+        "remove_html",
+        "remove_reuters",
+        "remove_numbers",
+        "delete_punctuation",
+        "collapse_whitespace"
+      ],
+      "steps": [
+        "lowercase",
+        "remove_urls",
+        "remove_html",
+        "remove_reuters",
+        "remove_numbers",
+        "delete_punctuation",
+        "collapse_whitespace"
+      ],
+      "order": [
+        "lowercase",
+        "remove_urls",
+        "remove_html",
+        "remove_reuters",
+        "remove_numbers",
+        "delete_punctuation",
+        "collapse_whitespace"
+      ],
+      "params_file": "normalization.json",
+      "params_sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2"
+    }
   },
   "normalization": {
     "preprocessing_version": "1.3.0",
@@ -181,6 +220,7 @@
     "sublinear_tf": true,
     "use_idf": true,
     "smooth_idf": true,
+    "unicode_normalization": "none",
     "lowercase": true,
     "text_steps": [
       "lowercase",
@@ -191,8 +231,26 @@
       "delete_punctuation",
       "collapse_whitespace"
     ],
+    "steps": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ],
+    "order": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ],
     "params_file": "normalization.json",
-    "params_sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259"
+    "params_sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2"
   },
   "tolerance": {
     "atol": 0.0001,
