@@ -8,6 +8,7 @@ import com.example.fakenewsdetection.domain.ClassifyNewsUseCase
 import com.example.fakenewsdetection.domain.DomainInputValidator
 import com.example.fakenewsdetection.domain.DomainValidationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ class DetectViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<DetectUiState>(DetectUiState.Idle())
     val uiState: StateFlow<DetectUiState> = _uiState.asStateFlow()
 
+    private val latestRequestId = AtomicLong(0L)
     private var activeJob: Job? = null
 
     fun onTitleChanged(newTitle: String) {
@@ -68,31 +70,37 @@ class DetectViewModel @Inject constructor(
     }
 
     fun onResetClicked() {
+        latestRequestId.incrementAndGet()
         activeJob?.cancel()
         activeJob = null
         _uiState.value = DetectUiState.Idle()
     }
 
     private fun launchAnalysis(title: String, content: String) {
+        val requestId = latestRequestId.incrementAndGet()
         activeJob?.cancel()
         _uiState.value = DetectUiState.Loading(title = title, content = content)
         activeJob = viewModelScope.launch(dispatchers.main) {
             try {
                 val classification = classifyNewsUseCase.execute(title = title, content = content)
-                _uiState.value = DetectUiState.Success(
-                    title = title,
-                    content = content,
-                    result = classification
-                )
+                if (requestId == latestRequestId.get()) {
+                    _uiState.value = DetectUiState.Success(
+                        title = title,
+                        content = content,
+                        result = classification
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.value = DetectUiState.Error(
-                    title = title,
-                    content = content,
-                    message = SafeErrorFormatter.format(e),
-                    canRetry = true
-                )
+                if (requestId == latestRequestId.get()) {
+                    _uiState.value = DetectUiState.Error(
+                        title = title,
+                        content = content,
+                        message = SafeErrorFormatter.format(e),
+                        canRetry = true
+                    )
+                }
             }
         }
     }

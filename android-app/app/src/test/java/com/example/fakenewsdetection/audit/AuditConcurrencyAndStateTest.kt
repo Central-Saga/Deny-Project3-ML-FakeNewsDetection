@@ -109,33 +109,133 @@ class AuditConcurrencyAndStateTest {
     fun audit_AND_05_07() {
         val aStarted = CountDownLatch(1)
         val allowAFinish = CountDownLatch(1)
+        val aFinished = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
 
         val engine = object : NewsClassifierEngine {
             override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult = if (title == "Input A") {
-                aStarted.countDown()
-                allowAFinish.await(2, TimeUnit.SECONDS)
-                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_FAKE, -2.0, FakeNewsClassifier.ModelLanguage.ENGLISH)
+                try {
+                    aStarted.countDown()
+                    try {
+                        allowAFinish.await(5, TimeUnit.SECONDS)
+                    } catch (_: InterruptedException) {
+                        // Simulasikan komputasi A tetap selesai terlambat setelah B selesai.
+                        allowAFinish.await(5, TimeUnit.SECONDS)
+                    }
+                    FakeNewsClassifier.PredictionResult(
+                        FakeNewsClassifier.LABEL_FAKE,
+                        -2.0,
+                        FakeNewsClassifier.ModelLanguage.ENGLISH
+                    )
+                } finally {
+                    aFinished.countDown()
+                }
             } else {
-                FakeNewsClassifier.PredictionResult(FakeNewsClassifier.LABEL_REAL, 2.5, FakeNewsClassifier.ModelLanguage.ENGLISH)
+                FakeNewsClassifier.PredictionResult(
+                    FakeNewsClassifier.LABEL_REAL,
+                    2.5,
+                    FakeNewsClassifier.ModelLanguage.ENGLISH
+                )
             }
         }
 
-        DetectionController(
-            engine = engine,
-            maxQueuedInferences = 2
-        ).use { controller ->
-            controller.submit("Input A", "Slow article A")
-            assertTrue(aStarted.await(5, TimeUnit.SECONDS))
+        try {
+            DetectionController(
+                engine = engine,
+                taskSubmitter = { task -> executor.submit(task) },
+                maxConcurrentInferences = 2,
+                maxQueuedInferences = 2
+            ).use { controller ->
+                controller.submit("Input A", "Slow article A")
+                assertTrue("Request A must enter inference first", aStarted.await(5, TimeUnit.SECONDS))
 
-            val futureB = controller.submit("Input B", "Fast article B")
-            allowAFinish.countDown()
-            requireNotNull(futureB).get(5, TimeUnit.SECONDS)
+                val futureB = controller.submit("Input B", "Fast article B")
+                requireNotNull(futureB).get(5, TimeUnit.SECONDS)
 
-            val st = controller.state
-            assertTrue(st is DetectionUiState.Success)
-            val success = st as DetectionUiState.Success
-            assertEquals("REAL NEWS", success.labelText)
-            assertEquals("Input B|Fast article B", success.activeInputKey)
+                val stateAfterB = controller.state
+                assertTrue("Request B must publish Success", stateAfterB is DetectionUiState.Success)
+                assertEquals("REAL NEWS", (stateAfterB as DetectionUiState.Success).labelText)
+
+                // Lepas A agar selesai terlambat (out-of-order) setelah B selesai.
+                allowAFinish.countDown()
+                assertTrue("Stale request A must finish cleanly", aFinished.await(5, TimeUnit.SECONDS))
+
+                val finalState = controller.state
+                assertTrue("Final state must remain Success from B", finalState is DetectionUiState.Success)
+                val success = finalState as DetectionUiState.Success
+                assertEquals("REAL NEWS", success.labelText)
+                assertEquals("Input B|Fast article B", success.activeInputKey)
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun test_latest_result_wins_repeated_stress_no_stale_overwrite() {
+        val executor = Executors.newFixedThreadPool(2)
+        val iterations = 25
+        try {
+            repeat(iterations) { iter ->
+                val aStarted = CountDownLatch(1)
+                val allowAFinish = CountDownLatch(1)
+                val aFinished = CountDownLatch(1)
+                val staleThrows = iter % 2 == 1
+
+                val engine = object : NewsClassifierEngine {
+                    override fun predict(title: String, content: String): FakeNewsClassifier.PredictionResult =
+                        if (title.startsWith("Slow A")) {
+                            try {
+                                aStarted.countDown()
+                                try {
+                                    allowAFinish.await(5, TimeUnit.SECONDS)
+                                } catch (_: InterruptedException) {
+                                    allowAFinish.await(5, TimeUnit.SECONDS)
+                                }
+                                if (staleThrows) {
+                                    error("Stale A failure on iteration $iter")
+                                }
+                                FakeNewsClassifier.PredictionResult(
+                                    FakeNewsClassifier.LABEL_FAKE,
+                                    -1.8,
+                                    FakeNewsClassifier.ModelLanguage.ENGLISH
+                                )
+                            } finally {
+                                aFinished.countDown()
+                            }
+                        } else {
+                            FakeNewsClassifier.PredictionResult(
+                                FakeNewsClassifier.LABEL_REAL,
+                                2.4,
+                                FakeNewsClassifier.ModelLanguage.ENGLISH
+                            )
+                        }
+                }
+
+                DetectionController(
+                    engine = engine,
+                    taskSubmitter = { task -> executor.submit(task) },
+                    maxConcurrentInferences = 2,
+                    maxQueuedInferences = 2
+                ).use { controller ->
+                    controller.submit("Slow A $iter", "Stale article body $iter")
+                    assertTrue(aStarted.await(5, TimeUnit.SECONDS))
+
+                    val futureB = controller.submit("Latest B $iter", "Fresh article body $iter")
+                    requireNotNull(futureB).get(5, TimeUnit.SECONDS)
+
+                    allowAFinish.countDown()
+                    assertTrue(aFinished.await(5, TimeUnit.SECONDS))
+
+                    val st = controller.state
+                    assertTrue("Iteration $iter must stay Success", st is DetectionUiState.Success)
+                    val success = st as DetectionUiState.Success
+                    assertEquals("REAL NEWS", success.labelText)
+                    assertEquals("Latest B $iter|Fresh article body $iter", success.activeInputKey)
+                }
+            }
+        } finally {
+            executor.shutdownNow()
         }
     }
 
