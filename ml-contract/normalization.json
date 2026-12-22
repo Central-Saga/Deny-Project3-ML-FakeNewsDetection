@@ -24,6 +24,15 @@
       "remove_numbers",
       "delete_punctuation",
       "collapse_whitespace"
+    ],
+    "order": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
     ]
   },
   "feature_normalization": {
