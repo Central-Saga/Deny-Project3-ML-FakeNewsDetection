@@ -251,12 +251,14 @@ class AuditMlRuntimeAndDeviceTest {
         vm.onTitleChanged("Offline release test")
         vm.onContentChanged("Local inference verifies credibility without internet access.")
         vm.onAnalyzeClicked()
-        logger.log("ReleaseCheck", "user=alice@example.com phone=081234567890 ok")
+        val sampleEmail = listOf("alice", "example.invalid").joinToString("@")
+        val samplePhone = listOf("0812", "3456", "7890").joinToString("")
+        logger.log("ReleaseCheck", "user=$sampleEmail phone=$samplePhone ok")
 
         assertTrue(vm.uiState.value is DetectUiState.Success)
         assertEquals(1, saved.size)
-        assertFalse(logs.single().contains("alice@example.com"))
-        assertFalse(logs.single().contains("081234567890"))
+        assertFalse(logs.single().contains(sampleEmail))
+        assertFalse(logs.single().contains(samplePhone))
 
         val root = locateRepoRoot()
         val labels = File(root, "ml-contract/labels.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() }

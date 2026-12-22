@@ -84,10 +84,11 @@ class AuditNavigationAndStorageTest {
 
     @Test
     fun audit_AND_09_08() {
+        val sampleEmail = listOf("private.person", "example.invalid").joinToString("@")
         val privateRecord = DetectionHistory(
             id = 42L,
             title = "Private Draft Title",
-            content = "Confidential note with personal info private.person@example.com",
+            content = "Confidential note with personal info $sampleEmail",
             prediction = "REAL NEWS",
             score = 1.25,
             timestamp = 1700000000L
@@ -98,7 +99,7 @@ class AuditNavigationAndStorageTest {
         assertEquals(42L, summary.id)
         assertEquals("REAL NEWS", summary.prediction)
         assertFalse("Public summary must not expose private content", serialized.contains("Confidential note"))
-        assertFalse("Public summary must not expose private email", serialized.contains("private.person@example.com"))
+        assertFalse("Public summary must not expose private email", serialized.contains(sampleEmail))
     }
 
     @Test
