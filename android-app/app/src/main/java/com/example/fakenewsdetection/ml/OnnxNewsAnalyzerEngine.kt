@@ -10,27 +10,63 @@ import com.example.fakenewsdetection.domain.NewsLabel
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 /**
  * Adaptor lapisan ML untuk domain [NewsAnalyzerEngine].
  * Inisialisasi [FakeNewsClassifier] dilakukan secara lazy agar konstruksi DI
  * tidak memuat aset besar atau native ONNX sebelum analisis benar-benar dipanggil.
+ * Seluruh inferensi melalui [classify] dipindahkan off-main-thread via `withContext`.
  */
 @Singleton
-class OnnxNewsAnalyzerEngine @Inject constructor(
-    private val assetManager: AssetManager,
-    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
+class OnnxNewsAnalyzerEngine private constructor(
+    val inferenceDispatcher: CoroutineDispatcher,
+    private val classifierRunner: (String, String) -> FakeNewsClassifier.PredictionResult,
+    private val closeAction: () -> Unit
 ) : NewsAnalyzerEngine,
     AutoCloseable {
 
-    val inferenceDispatcher: CoroutineDispatcher = defaultDispatcher
+    @Inject
+    constructor(
+        assetManager: AssetManager,
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
+    ) : this(
+        inferenceDispatcher = defaultDispatcher,
+        delegate = lazy { FakeNewsClassifier(assetManager) }
+    )
 
-    private val delegate = lazy { FakeNewsClassifier(assetManager) }
+    private constructor(
+        inferenceDispatcher: CoroutineDispatcher,
+        delegate: Lazy<FakeNewsClassifier>
+    ) : this(
+        inferenceDispatcher = inferenceDispatcher,
+        classifierRunner = { title, content -> delegate.value.predictAuto(title, content) },
+        closeAction = {
+            if (delegate.isInitialized()) {
+                delegate.value.close()
+            }
+        }
+    )
+
+    companion object {
+        internal fun createForTesting(
+            dispatcher: CoroutineDispatcher,
+            runner: (String, String) -> FakeNewsClassifier.PredictionResult
+        ): OnnxNewsAnalyzerEngine = OnnxNewsAnalyzerEngine(
+            inferenceDispatcher = dispatcher,
+            classifierRunner = runner,
+            closeAction = {}
+        )
+    }
 
     override val isOfflineOnly: Boolean = true
 
+    override suspend fun classify(title: String, content: String): NewsClassification = withContext(inferenceDispatcher) {
+        analyze(title = title, content = content)
+    }
+
     override fun analyze(title: String, content: String): NewsClassification {
-        val prediction = delegate.value.predictAuto(title, content)
+        val prediction = classifierRunner(title, content)
         val label = when (prediction.label) {
             FakeNewsClassifier.LABEL_FAKE -> NewsLabel.FAKE
             FakeNewsClassifier.LABEL_REAL -> NewsLabel.REAL
@@ -48,8 +84,6 @@ class OnnxNewsAnalyzerEngine @Inject constructor(
     }
 
     override fun close() {
-        if (delegate.isInitialized()) {
-            delegate.value.close()
-        }
+        closeAction()
     }
 }
