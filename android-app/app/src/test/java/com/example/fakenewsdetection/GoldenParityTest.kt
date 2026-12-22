@@ -72,6 +72,7 @@ class GoldenParityTest {
 
     @Test
     fun english_wordFeatures_matchSklearnAnalyzer() {
+        assertSampleCount(english, 15)
         checkAll(english) { s ->
             diffCounts(
                 s.getJSONObject("word_counts"),
@@ -82,6 +83,7 @@ class GoldenParityTest {
 
     @Test
     fun english_charWbFeatures_matchSklearnAnalyzer() {
+        assertSampleCount(english, 15)
         checkAll(english) { s ->
             diffCounts(
                 s.getJSONObject("char_counts"),
@@ -92,6 +94,7 @@ class GoldenParityTest {
 
     @Test
     fun english_tfidfVectors_matchPython() {
+        assertSampleCount(english, 15)
         checkAll(english) { s ->
             val cleaned = TextPreprocessor.cleanEnglishText(s.getString("input"))
             val word = TextPreprocessor.tfidfVector(
@@ -127,6 +130,7 @@ class GoldenParityTest {
 
     @Test
     fun indonesian_wordFeatures_matchSklearnAnalyzer() {
+        assertSampleCount(indonesian, 15)
         checkAll(indonesian) { s ->
             diffCounts(
                 s.getJSONObject("word_counts"),
@@ -137,6 +141,7 @@ class GoldenParityTest {
 
     @Test
     fun indonesian_tfidfVectors_matchPython() {
+        assertSampleCount(indonesian, 15)
         checkAll(indonesian) { s ->
             val cleaned = TextPreprocessor.cleanIndonesianText(s.getString("input"))
             val vec = TextPreprocessor.tfidfVector(

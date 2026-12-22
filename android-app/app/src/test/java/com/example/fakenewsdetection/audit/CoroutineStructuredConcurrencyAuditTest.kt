@@ -72,7 +72,7 @@ class CoroutineStructuredConcurrencyAuditTest {
         }
 
         assertEquals(
-            "Production sources must have 0 GlobalScope/runBlocking/Thread.sleep/raw Thread/Executors: $violations",
+            "Production sources must have 0 forbidden concurrency APIs: $violations",
             0,
             violations.size
         )
