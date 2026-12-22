@@ -1,6 +1,5 @@
 package com.example.fakenewsdetection.data
 
-import com.example.fakenewsdetection.LocalHistoryManager
 import com.example.fakenewsdetection.core.DispatcherProvider
 import com.example.fakenewsdetection.domain.HistoryEntry
 import com.example.fakenewsdetection.domain.HistoryRepository

@@ -3,7 +3,10 @@ package com.example.fakenewsdetection.audit
 import com.example.fakenewsdetection.FakeNewsClassifier
 import com.example.fakenewsdetection.TextPreprocessor
 import com.example.fakenewsdetection.core.DispatcherProvider
+import com.example.fakenewsdetection.data.AtomicHistoryStore
 import com.example.fakenewsdetection.data.DefaultNewsAnalysisRepository
+import com.example.fakenewsdetection.data.PersistedHistoryRecord
+import com.example.fakenewsdetection.data.StorageResult
 import com.example.fakenewsdetection.domain.ClassifyNewsUseCase
 import com.example.fakenewsdetection.domain.DetectedNewsLanguage
 import com.example.fakenewsdetection.domain.DomainInputValidator
@@ -13,7 +16,6 @@ import com.example.fakenewsdetection.domain.HistoryRepository
 import com.example.fakenewsdetection.domain.NewsAnalyzerEngine
 import com.example.fakenewsdetection.domain.NewsClassification
 import com.example.fakenewsdetection.domain.NewsLabel
-import com.example.fakenewsdetection.robustness.AtomicHistoryStore
 import com.example.fakenewsdetection.robustness.BoundedInputReader
 import com.example.fakenewsdetection.robustness.DetectionController
 import com.example.fakenewsdetection.robustness.DetectionUiState
@@ -21,10 +23,8 @@ import com.example.fakenewsdetection.robustness.FailureReason
 import com.example.fakenewsdetection.robustness.InputValidationResult
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
 import com.example.fakenewsdetection.robustness.NewsInputValidator
-import com.example.fakenewsdetection.robustness.PersistedHistoryRecord
 import com.example.fakenewsdetection.robustness.ReadResult
 import com.example.fakenewsdetection.robustness.RedactingDiagnosticLogger
-import com.example.fakenewsdetection.robustness.StorageResult
 import com.example.fakenewsdetection.ui.detect.DetectUiState
 import com.example.fakenewsdetection.ui.detect.DetectViewModel
 import java.io.ByteArrayInputStream
