@@ -55,6 +55,9 @@ SPECIAL_TOKENS: dict[str, int] = {
     "<BOS>": 100002,
     "<EOS>": 100003,
 }
+MAX_LENGTH = 512
+TRUNCATION_POLICY = "right"
+PADDING_POLICY = "right"
 SEED = 42
 LABELS = ["FAKE", "REAL"]
 MARGIN_THRESHOLD = 0.20
@@ -528,6 +531,9 @@ def main() -> None:
         },
         "special_tokens_reserved_offset": SPECIAL_TOKENS_RESERVED_OFFSET,
         "special_tokens": SPECIAL_TOKENS,
+        "max_length": MAX_LENGTH,
+        "truncation": TRUNCATION_POLICY,
+        "padding": PADDING_POLICY,
     }
     preproc_config_path = tokenizer_dir / "config.json"
     preproc_config_path.write_text(
@@ -788,6 +794,9 @@ def main() -> None:
                 "params_sha256": normalization_sha256,
             },
             "special_tokens": SPECIAL_TOKENS,
+            "max_length": MAX_LENGTH,
+            "truncation": TRUNCATION_POLICY,
+            "padding": PADDING_POLICY,
         },
         "normalization": {
             "preprocessing_version": PREPROCESSING_VERSION,
@@ -805,6 +814,9 @@ def main() -> None:
             "params_sha256": normalization_sha256,
         },
         "special_tokens": SPECIAL_TOKENS,
+        "max_length": MAX_LENGTH,
+        "truncation": TRUNCATION_POLICY,
+        "padding": PADDING_POLICY,
         "tolerance": {
             "atol": ATOL,
             "rtol": RTOL,

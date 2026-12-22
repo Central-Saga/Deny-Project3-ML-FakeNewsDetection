@@ -92,5 +92,8 @@
     "<UNK>": 100001,
     "<BOS>": 100002,
     "<EOS>": 100003
-  }
+  },
+  "max_length": 512,
+  "truncation": "right",
+  "padding": "right"
 }

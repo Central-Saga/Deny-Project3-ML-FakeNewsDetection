@@ -76,8 +76,8 @@
       },
       {
         "path": "tokenizer/config.json",
-        "sha256": "8332102a8c76d5dfda546a2aa378985676c40e51b1c995f84c48ef2165a8dc08",
-        "size_bytes": 2266,
+        "sha256": "212551059dfc8dda682b30ba888cefdced862b4a6dde06062c79aa6a97a96d2c",
+        "size_bytes": 2334,
         "role": "preprocessing_config",
         "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
       },
@@ -217,7 +217,10 @@
       "<UNK>": 100001,
       "<BOS>": 100002,
       "<EOS>": 100003
-    }
+    },
+    "max_length": 512,
+    "truncation": "right",
+    "padding": "right"
   },
   "normalization": {
     "preprocessing_version": "1.3.0",
@@ -264,6 +267,9 @@
     "<BOS>": 100002,
     "<EOS>": 100003
   },
+  "max_length": 512,
+  "truncation": "right",
+  "padding": "right",
   "tolerance": {
     "atol": 0.0001,
     "rtol": 0.001
