@@ -6,6 +6,7 @@
   "task": "text_classification",
   "modality": "text",
   "language": "en",
+  "test_digest": "32ad0c1effacd28df28d65137d1250261fb320f57653f6f84fa8e7eb3dceeb8f",
   "summary": {
     "purpose": "Klasifikasi artikel berita berbahasa Inggris secara offline di perangkat Android ke kelas FAKE atau REAL (dengan zona abstain UNCERTAIN) menggunakan fitur Dual TF-IDF dan LinearSVC yang diekspor ke ONNX untuk membantu verifikasi awal kredibilitas teks berita.",
     "data": {
