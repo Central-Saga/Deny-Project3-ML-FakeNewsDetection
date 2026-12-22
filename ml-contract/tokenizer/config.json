@@ -85,5 +85,12 @@
       "delete_punctuation",
       "collapse_whitespace"
     ]
+  },
+  "special_tokens_reserved_offset": 100000,
+  "special_tokens": {
+    "<PAD>": 100000,
+    "<UNK>": 100001,
+    "<BOS>": 100002,
+    "<EOS>": 100003
   }
 }

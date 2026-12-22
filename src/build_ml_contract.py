@@ -48,6 +48,13 @@ MODEL_NAME = "fake_news_detection_en_v13"
 MODEL_VERSION = "1.3.0"
 GOLDEN_VERSION = MODEL_VERSION
 PREPROCESSING_VERSION = MODEL_VERSION
+SPECIAL_TOKENS_RESERVED_OFFSET = 100000
+SPECIAL_TOKENS: dict[str, int] = {
+    "<PAD>": 100000,
+    "<UNK>": 100001,
+    "<BOS>": 100002,
+    "<EOS>": 100003,
+}
 SEED = 42
 LABELS = ["FAKE", "REAL"]
 MARGIN_THRESHOLD = 0.20
@@ -519,6 +526,8 @@ def main() -> None:
             "steps": text_steps,
             "order": text_steps,
         },
+        "special_tokens_reserved_offset": SPECIAL_TOKENS_RESERVED_OFFSET,
+        "special_tokens": SPECIAL_TOKENS,
     }
     preproc_config_path = tokenizer_dir / "config.json"
     preproc_config_path.write_text(
@@ -778,6 +787,7 @@ def main() -> None:
                 "params_file": "normalization.json",
                 "params_sha256": normalization_sha256,
             },
+            "special_tokens": SPECIAL_TOKENS,
         },
         "normalization": {
             "preprocessing_version": PREPROCESSING_VERSION,
@@ -794,6 +804,7 @@ def main() -> None:
             "params_file": "normalization.json",
             "params_sha256": normalization_sha256,
         },
+        "special_tokens": SPECIAL_TOKENS,
         "tolerance": {
             "atol": ATOL,
             "rtol": RTOL,
