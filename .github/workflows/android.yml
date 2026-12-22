@@ -74,8 +74,15 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           working-directory: android-app
-          script: ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            adb wait-for-device
+            for i in $(seq 1 30); do
+              if adb shell pm path android >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace || (sleep 5 && adb wait-for-device && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace)
 
       - name: Upload Connected AndroidTest Report
         if: always()
