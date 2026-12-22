@@ -210,13 +210,19 @@
       {
         "name": "word_tfidf",
         "dtype": "float32",
-        "shape": [1, 100000],
+        "shape": [
+          1,
+          100000
+        ],
         "layout": "BF"
       },
       {
         "name": "char_tfidf",
         "dtype": "float32",
-        "shape": [1, 50000],
+        "shape": [
+          1,
+          50000
+        ],
         "layout": "BF"
       }
     ],
@@ -265,7 +271,10 @@
         "parameters": {
           "analyzer": "word",
           "token_pattern": "[\\w]{2,}",
-          "ngram_range": [1, 2],
+          "ngram_range": [
+            1,
+            2
+          ],
           "max_features": 100000,
           "stop_words_count": 318,
           "sublinear_tf": true,
@@ -280,7 +289,10 @@
         "output_type": "float32[1, 50000]",
         "parameters": {
           "analyzer": "char_wb",
-          "ngram_range": [3, 5],
+          "ngram_range": [
+            3,
+            5
+          ],
           "max_features": 50000,
           "padding": "word_boundary_space",
           "sublinear_tf": true,
@@ -343,28 +355,40 @@
     "parameter_breakdown": [
       {
         "name": "coef_word",
-        "shape": [100000, 1],
+        "shape": [
+          100000,
+          1
+        ],
         "dtype": "float32",
         "numel": 100000,
         "learnable": true
       },
       {
         "name": "coef_char",
-        "shape": [50000, 1],
+        "shape": [
+          50000,
+          1
+        ],
         "dtype": "float32",
         "numel": 50000,
         "learnable": true
       },
       {
         "name": "bias",
-        "shape": [1, 1],
+        "shape": [
+          1,
+          1
+        ],
         "dtype": "float32",
         "numel": 1,
         "learnable": true
       },
       {
         "name": "const_one",
-        "shape": [1, 1],
+        "shape": [
+          1,
+          1
+        ],
         "dtype": "float32",
         "numel": 1,
         "learnable": false
@@ -374,50 +398,84 @@
       {
         "order": 1,
         "op_type": "MatMul",
-        "inputs": ["word_tfidf", "coef_word"],
-        "outputs": ["score_word"],
+        "inputs": [
+          "word_tfidf",
+          "coef_word"
+        ],
+        "outputs": [
+          "score_word"
+        ],
         "description": "Proyeksi linear fitur TF-IDF kata (100.000 -> 1)."
       },
       {
         "order": 2,
         "op_type": "MatMul",
-        "inputs": ["char_tfidf", "coef_char"],
-        "outputs": ["score_char"],
+        "inputs": [
+          "char_tfidf",
+          "coef_char"
+        ],
+        "outputs": [
+          "score_char"
+        ],
         "description": "Proyeksi linear fitur TF-IDF karakter char_wb (50.000 -> 1)."
       },
       {
         "order": 3,
         "op_type": "Add",
-        "inputs": ["score_word", "score_char"],
-        "outputs": ["score_wc"],
+        "inputs": [
+          "score_word",
+          "score_char"
+        ],
+        "outputs": [
+          "score_wc"
+        ],
         "description": "Penjumlahan kontribusi skor kata dan karakter."
       },
       {
         "order": 4,
         "op_type": "Add",
-        "inputs": ["score_wc", "bias"],
-        "outputs": ["score"],
+        "inputs": [
+          "score_wc",
+          "bias"
+        ],
+        "outputs": [
+          "score"
+        ],
         "description": "Penambahan intercept LinearSVC menghasilkan raw decision score."
       },
       {
         "order": 5,
         "op_type": "Sigmoid",
-        "inputs": ["score"],
-        "outputs": ["prob_real"],
+        "inputs": [
+          "score"
+        ],
+        "outputs": [
+          "prob_real"
+        ],
         "description": "Konversi margin keputusan ke probabilitas kelas REAL."
       },
       {
         "order": 6,
         "op_type": "Sub",
-        "inputs": ["const_one", "prob_real"],
-        "outputs": ["prob_fake"],
+        "inputs": [
+          "const_one",
+          "prob_real"
+        ],
+        "outputs": [
+          "prob_fake"
+        ],
         "description": "Komplemen probabilitas kelas FAKE (1 - prob_real)."
       },
       {
         "order": 7,
         "op_type": "Concat",
-        "inputs": ["prob_fake", "prob_real"],
-        "outputs": ["probabilities"],
+        "inputs": [
+          "prob_fake",
+          "prob_real"
+        ],
+        "outputs": [
+          "probabilities"
+        ],
         "description": "Penggabungan vektor probabilitas [P(FAKE), P(REAL)] pada axis=1 sesuai urutan labels.txt."
       }
     ],
@@ -426,14 +484,20 @@
         "name": "word_tfidf",
         "index": 0,
         "dtype": "float32",
-        "shape": [1, 100000],
+        "shape": [
+          1,
+          100000
+        ],
         "layout": "BF"
       },
       {
         "name": "char_tfidf",
         "index": 1,
         "dtype": "float32",
-        "shape": [1, 50000],
+        "shape": [
+          1,
+          50000
+        ],
         "layout": "BF"
       }
     ],
@@ -442,7 +506,10 @@
         "name": "probabilities",
         "index": 0,
         "dtype": "float32",
-        "shape": [1, 2],
+        "shape": [
+          1,
+          2
+        ],
         "layout": "BC",
         "semantics": "probabilities",
         "class_order": "labels.txt"
@@ -458,12 +525,21 @@
     "details": "Trained from scratch without external pretrained weights; all training and exported ONNX artifacts are released under the project MIT license."
   },
   "evaluation_protocol": {
-    "label_universe": ["FAKE", "REAL"],
-    "label_ids": [0, 1],
+    "label_universe": [
+      "FAKE",
+      "REAL"
+    ],
+    "label_ids": [
+      0,
+      1
+    ],
     "averaging": "macro",
     "per_class_reporting": true,
     "zero_division": 0,
-    "confusion_matrix_order": ["FAKE", "REAL"]
+    "confusion_matrix_order": [
+      "FAKE",
+      "REAL"
+    ]
   },
   "field_conditions": {
     "min_samples_per_slice": 30,
@@ -472,31 +548,49 @@
         "slice_name": "short_headlines_under_15_words",
         "description": "Judul berita singkat tanpa paragraf tubuh artikel yang rentan sparsity TF-IDF.",
         "min_samples": 30,
-        "monitored_metrics": ["macro_f1", "abstain_rate", "selective_risk"]
+        "monitored_metrics": [
+          "macro_f1",
+          "abstain_rate",
+          "selective_risk"
+        ]
       },
       {
         "slice_name": "long_formal_news_articles",
         "description": "Artikel berita formal multi-kalimat dengan kutipan pejabat dan struktur jurnalistik lengkap.",
         "min_samples": 30,
-        "monitored_metrics": ["accuracy", "macro_f1", "false_positive_rate_real"]
+        "monitored_metrics": [
+          "accuracy",
+          "macro_f1",
+          "false_positive_rate_real"
+        ]
       },
       {
         "slice_name": "sensational_punctuation_and_allcaps",
         "description": "Teks dengan tanda seru berulang, huruf kapital seluruhnya, dan frasa clickbait sensasional.",
         "min_samples": 30,
-        "monitored_metrics": ["recall_fake", "macro_f1"]
+        "monitored_metrics": [
+          "recall_fake",
+          "macro_f1"
+        ]
       },
       {
         "slice_name": "non_reuters_credible_news_sources",
         "description": "Berita faktual dari penerbit selain Reuters untuk memantau dampak publisher leakage ISOT.",
         "min_samples": 30,
-        "monitored_metrics": ["recall_real", "abstain_rate", "selective_risk"]
+        "monitored_metrics": [
+          "recall_real",
+          "abstain_rate",
+          "selective_risk"
+        ]
       },
       {
         "slice_name": "noisy_social_media_reposts",
         "description": "Teks berita yang dibagikan ulang di media sosial berisi URL, tag HTML, dan angka/simbol bising.",
         "min_samples": 30,
-        "monitored_metrics": ["macro_f1", "selective_risk"]
+        "monitored_metrics": [
+          "macro_f1",
+          "selective_risk"
+        ]
       }
     ]
   },
@@ -591,7 +685,7 @@
       "labels_path": "ml-contract/labels.txt",
       "labels_sha256": "ca862956fd0a91af5f317b127b7ef9ce4a13494e2cbe563b0b9c9a0ed59e4950",
       "golden_path": "ml-contract/golden/cases.jsonl",
-      "golden_sha256": "27fe3bc0b5d7dfbad90081d65a9dd96777071e1359a015beef5ad5972200f67c"
+      "golden_sha256": "c16d50861bdffb900a5ccf3b28c8dd92c9f41b58f306da97f57857c41065f93b"
     },
     "runtime_environment": {
       "runtime": "onnxruntime",

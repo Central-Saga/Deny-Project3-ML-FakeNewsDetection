@@ -46,6 +46,7 @@ SCHEMA_VERSION = "1.0.0"
 CONTRACT_VERSION = "1.0.0"
 MODEL_NAME = "fake_news_detection_en_v13"
 MODEL_VERSION = "1.3.0"
+GOLDEN_VERSION = MODEL_VERSION
 SEED = 42
 LABELS = ["FAKE", "REAL"]
 MARGIN_THRESHOLD = 0.20
@@ -467,6 +468,7 @@ def main() -> None:
         record = {
             "id": case_id,
             "version": MODEL_VERSION,
+            "golden_version": GOLDEN_VERSION,
             "contract_version": CONTRACT_VERSION,
             "category": item["category"],
             "input": {
@@ -492,6 +494,7 @@ def main() -> None:
             "expected_label": label,
             "expected_decision": decision,
             "confidence": round(confidence, 6),
+            "tolerance": ATOL,
             "abstain": abstain,
         }
         golden_records.append(record)
@@ -559,8 +562,10 @@ def main() -> None:
         "model_sha256": model_sha256,
         "labels_path": "labels.txt",
         "labels_sha256": labels_sha256,
+        "golden_version": GOLDEN_VERSION,
         "golden_path": "golden/cases.jsonl",
         "golden_sha256": golden_sha256,
+        "golden_tolerance": ATOL,
         "artifacts": {
             "model": {
                 "path": "model.onnx",
@@ -596,7 +601,9 @@ def main() -> None:
                 "path": "golden/cases.jsonl",
                 "sha256": golden_sha256,
                 "size_bytes": golden_path.stat().st_size,
-                "version": MODEL_VERSION,
+                "version": GOLDEN_VERSION,
+                "golden_version": GOLDEN_VERSION,
+                "tolerance": ATOL,
                 "num_cases": len(golden_records),
                 "abstain_cases": abstain_count,
                 "classes_covered": sorted(predicted_classes),
