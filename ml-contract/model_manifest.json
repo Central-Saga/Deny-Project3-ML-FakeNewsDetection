@@ -76,8 +76,8 @@
       },
       {
         "path": "tokenizer/config.json",
-        "sha256": "23552428e2f4ef4c686cb91a378e37e1b2377b16f04f393b49dbde68786a96da",
-        "size_bytes": 2112,
+        "sha256": "8332102a8c76d5dfda546a2aa378985676c40e51b1c995f84c48ef2165a8dc08",
+        "size_bytes": 2266,
         "role": "preprocessing_config",
         "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
       },
@@ -211,6 +211,12 @@
       ],
       "params_file": "normalization.json",
       "params_sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2"
+    },
+    "special_tokens": {
+      "<PAD>": 100000,
+      "<UNK>": 100001,
+      "<BOS>": 100002,
+      "<EOS>": 100003
     }
   },
   "normalization": {
@@ -251,6 +257,12 @@
     ],
     "params_file": "normalization.json",
     "params_sha256": "b436ea3d2462969f3938a609ebeaf5be83a364a01a3c280fb599faa6a402b9d2"
+  },
+  "special_tokens": {
+    "<PAD>": 100000,
+    "<UNK>": 100001,
+    "<BOS>": 100002,
+    "<EOS>": 100003
   },
   "tolerance": {
     "atol": 0.0001,
