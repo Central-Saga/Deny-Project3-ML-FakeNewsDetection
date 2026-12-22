@@ -167,4 +167,52 @@ class RepositoryArchitectureAuditTest {
             defExec.shutdownNow()
         }
     }
+
+    @Test
+    fun test_storage_and_file_io_imports_are_confined_to_data_package() {
+        val dataAtomicStore = File(pkgRoot, "data/AtomicHistoryStore.kt")
+        val legacyAtomicStore = File(pkgRoot, "robustness/AtomicHistoryStore.kt")
+        assertTrue("AtomicHistoryStore.kt must live in data/", dataAtomicStore.isFile)
+        assertFalse("AtomicHistoryStore.kt must no longer exist in robustness/", legacyAtomicStore.exists())
+
+        val forbiddenStorageTokens = listOf(
+            "import java.io.File",
+            "FileInputStream",
+            "FileOutputStream",
+            "SharedPreferences",
+            "getSharedPreferences",
+            "DataStore",
+            "androidx.room",
+            "SQLite"
+        )
+        val nonDataFiles = pkgRoot.walkTopDown()
+            .filter { file ->
+                file.isFile &&
+                    file.extension == "kt" &&
+                    !file.path.contains("${File.separator}data${File.separator}")
+            }
+            .toList()
+
+        val violations = mutableListOf<String>()
+        for (file in nonDataFiles) {
+            file.readLines().forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                if (trimmed.startsWith("//") || trimmed.startsWith("*")) return@forEachIndexed
+                for (token in forbiddenStorageTokens) {
+                    if (token == "import java.io.File") {
+                        if (trimmed == "import java.io.File") {
+                            violations.add("${file.name}:${idx + 1}: $trimmed")
+                        }
+                    } else if (trimmed.contains(token)) {
+                        violations.add("${file.name}:${idx + 1}: $trimmed")
+                    }
+                }
+            }
+        }
+        assertEquals(
+            "Storage/file I/O imports must be confined to data/ package: $violations",
+            emptyList<String>(),
+            violations
+        )
+    }
 }

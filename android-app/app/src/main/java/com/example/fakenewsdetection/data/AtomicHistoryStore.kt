@@ -1,9 +1,14 @@
-package com.example.fakenewsdetection.robustness
+package com.example.fakenewsdetection.data
 
+import android.content.Context
+import com.example.fakenewsdetection.robustness.UserErrorMapper
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+import javax.inject.Inject
+import javax.inject.Singleton
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -24,18 +29,24 @@ sealed interface StorageResult<out T> {
 }
 
 /**
- * Penyimpanan riwayat lokal berbasis file atomik dengan:
+ * Penyimpanan riwayat lokal berbasis file atomik di paket data/ dengan:
  *  - penanganan kegagalan izin/akses secara aman (AND-10.06, AND-10.07)
  *  - penghapusan record beserta file turunannya (AND-10.09)
  *  - persistensi konsisten lintas re-open (AND-11.04)
  *  - migrasi skema otomatis v1 -> v2 (AND-11.05)
  *  - penulisan atomik temp-file + move tanpa data setengah jadi (AND-11.06)
  */
+@Singleton
 class AtomicHistoryStore(
     private val storageDir: File,
     private val permissionChecker: () -> Boolean = { true },
     private val atomicWriter: (File, ByteArray) -> Unit = ::defaultAtomicWrite
 ) {
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        storageDir = File(context.filesDir, "history_store")
+    )
+
     companion object {
         const val CURRENT_SCHEMA_VERSION: Int = 2
         const val STORE_FILE_NAME: String = "history_store.json"

@@ -1,6 +1,6 @@
 package com.example.fakenewsdetection.robustness
 
-import com.example.fakenewsdetection.DetectionHistory
+import com.example.fakenewsdetection.data.DetectionHistory
 
 enum class AppRoute {
     HOME,

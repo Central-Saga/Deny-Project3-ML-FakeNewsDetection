@@ -1,16 +1,16 @@
 package com.example.fakenewsdetection.audit
 
-import com.example.fakenewsdetection.DetectionHistory
 import com.example.fakenewsdetection.FakeNewsClassifier
+import com.example.fakenewsdetection.data.AtomicHistoryStore
+import com.example.fakenewsdetection.data.DetectionHistory
+import com.example.fakenewsdetection.data.PersistedHistoryRecord
+import com.example.fakenewsdetection.data.StorageResult
 import com.example.fakenewsdetection.robustness.AppRoute
-import com.example.fakenewsdetection.robustness.AtomicHistoryStore
 import com.example.fakenewsdetection.robustness.DetectionController
 import com.example.fakenewsdetection.robustness.NavigationResult
 import com.example.fakenewsdetection.robustness.NewsClassifierEngine
-import com.example.fakenewsdetection.robustness.PersistedHistoryRecord
 import com.example.fakenewsdetection.robustness.PublicDetectionSummary
 import com.example.fakenewsdetection.robustness.SafeNavigationRouter
-import com.example.fakenewsdetection.robustness.StorageResult
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files

@@ -46,8 +46,9 @@ class HiltDependencyInjectionAuditTest {
                 File(pkgRoot, "ml").listFiles()?.toList().orEmpty()
             ).filter { it.isFile && it.extension == "kt" }
         assertTrue(dataAndMlFiles.isNotEmpty())
+        val injectCtorRe = Regex("""@Inject\s+constructor""")
         for (file in dataAndMlFiles) {
-            assertTrue("${file.name} must declare @Inject constructor", file.readText().contains("@Inject constructor"))
+            assertTrue("${file.name} must declare @Inject constructor", injectCtorRe.containsMatchIn(file.readText()))
         }
     }
 
