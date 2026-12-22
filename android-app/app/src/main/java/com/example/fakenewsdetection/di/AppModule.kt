@@ -2,7 +2,7 @@ package com.example.fakenewsdetection.di
 
 import android.content.Context
 import android.content.res.AssetManager
-import android.util.Log
+import com.example.fakenewsdetection.core.AppLogger
 import com.example.fakenewsdetection.robustness.AppRoute
 import com.example.fakenewsdetection.robustness.RedactingDiagnosticLogger
 import com.example.fakenewsdetection.robustness.SafeNavigationRouter
@@ -28,7 +28,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDiagnosticLogger(): RedactingDiagnosticLogger =
-        RedactingDiagnosticLogger(sink = { line -> Log.i("FakeNewsDetection", line) })
+        RedactingDiagnosticLogger(sink = { line -> AppLogger.i("FakeNewsDetection", line) })
 
     @Provides
     @Singleton

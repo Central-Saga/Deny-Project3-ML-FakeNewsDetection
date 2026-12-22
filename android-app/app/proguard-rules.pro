@@ -25,4 +25,14 @@
 -keep class com.example.fakenewsdetection.FakeNewsClassifier** { *; }
 -keep class com.example.fakenewsdetection.OnnxSvmScorer** { *; }
 -keep class com.example.fakenewsdetection.TextPreprocessor** { *; }
--keep class com.example.fakenewsdetection.LocalHistoryManager** { *; }
+-keep class com.example.fakenewsdetection.data.LocalHistoryManager** { *; }
+
+# ===========================================================================
+# Strip Debug/Verbose/Info Logging in Release Builds (AND-13.04)
+# ===========================================================================
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
