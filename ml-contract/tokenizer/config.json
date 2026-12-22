@@ -2,6 +2,7 @@
   "schema_version": "1.0.0",
   "model_name": "fake_news_detection_en_v13",
   "model_version": "1.3.0",
+  "preprocessing_version": "1.3.0",
   "language": "en",
   "vectorizer_file": "tokenizer/vectorizer_en_v13.json.gz",
   "cleaning": {
@@ -55,5 +56,14 @@
     "margin_threshold": 0.2,
     "abstain_label": "UNCERTAIN",
     "abstain_class_id": -1
+  },
+  "normalization": {
+    "params_file": "normalization.json",
+    "params_sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259",
+    "type": "tfidf_l2",
+    "norm": "l2",
+    "sublinear_tf": true,
+    "use_idf": true,
+    "smooth_idf": true
   }
 }

@@ -3,6 +3,7 @@
   "contract_version": "1.0.0",
   "model_name": "fake_news_detection_en_v13",
   "model_version": "1.3.0",
+  "preprocessing_version": "1.3.0",
   "task": "text_classification",
   "modality": "text",
   "language": "en",
@@ -75,9 +76,16 @@
       },
       {
         "path": "tokenizer/config.json",
-        "sha256": "7a1769508bfe6783f785fbd22e698b465821d8553bd27d7740ebf08fcaf996cb",
-        "size_bytes": 1374,
+        "sha256": "cdfecc461145b116a3feba75ef705fa561ea58554ebc008719e62f4218491ef6",
+        "size_bytes": 1678,
         "role": "preprocessing_config",
+        "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
+      },
+      {
+        "path": "normalization.json",
+        "sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259",
+        "size_bytes": 1759,
+        "role": "normalization_parameters",
         "model_sha256": "b5b4ade43cd0ae3552d008ed87a48aab19c8a6e24a44ec2b191a0407480bbde6"
       }
     ],
@@ -162,7 +170,29 @@
     "norm": "l2",
     "oov_policy": "ignore",
     "max_features_word": 100000,
-    "max_features_char": 50000
+    "max_features_char": 50000,
+    "preprocessing_version": "1.3.0",
+    "normalization_path": "normalization.json"
+  },
+  "normalization": {
+    "preprocessing_version": "1.3.0",
+    "type": "tfidf_l2",
+    "norm": "l2",
+    "sublinear_tf": true,
+    "use_idf": true,
+    "smooth_idf": true,
+    "lowercase": true,
+    "text_steps": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ],
+    "params_file": "normalization.json",
+    "params_sha256": "0d74d1f212029279d0e4c5ccf581d2ec6dda5efbc116f93c64cbbb2f699b6259"
   },
   "tolerance": {
     "atol": 0.0001,

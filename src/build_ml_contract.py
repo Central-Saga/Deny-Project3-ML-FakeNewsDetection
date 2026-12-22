@@ -47,6 +47,7 @@ CONTRACT_VERSION = "1.0.0"
 MODEL_NAME = "fake_news_detection_en_v13"
 MODEL_VERSION = "1.3.0"
 GOLDEN_VERSION = MODEL_VERSION
+PREPROCESSING_VERSION = MODEL_VERSION
 SEED = 42
 LABELS = ["FAKE", "REAL"]
 MARGIN_THRESHOLD = 0.20
@@ -375,10 +376,90 @@ def main() -> None:
     with gzip.open(dst_vec_gz, "rt", encoding="utf-8") as f:
         vec_cfg = json.load(f)
 
+    word_idf = np.asarray(vec_cfg["word"]["idf"], dtype=np.float64)
+    char_idf = np.asarray(vec_cfg["char"]["idf"], dtype=np.float64)
+    vec_gz_sha256_early = sha256_file(dst_vec_gz)
+
+    text_steps = [
+        "lowercase",
+        "remove_urls",
+        "remove_html",
+        "remove_reuters",
+        "remove_numbers",
+        "delete_punctuation",
+        "collapse_whitespace",
+    ]
+    normalization_doc = {
+        "schema_version": SCHEMA_VERSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "model_name": MODEL_NAME,
+        "model_version": MODEL_VERSION,
+        "modality": "text",
+        "language": "en",
+        "text_normalization": {
+            "unicode_normalization": "none",
+            "lowercase": True,
+            "strip_accents": False,
+            "remove_urls": True,
+            "remove_html": True,
+            "remove_reuters": True,
+            "remove_numbers": True,
+            "delete_punctuation": True,
+            "collapse_whitespace": True,
+            "join_title_content_separator": " ",
+            "steps": text_steps,
+        },
+        "feature_normalization": {
+            "type": "tfidf_l2",
+            "norm": "l2",
+            "sublinear_tf": True,
+            "use_idf": True,
+            "smooth_idf": True,
+            "tokenizer_file": "tokenizer/vectorizer_en_v13.json.gz",
+            "tokenizer_sha256": vec_gz_sha256_early,
+            "word_tfidf": {
+                "analyzer": "word",
+                "vocab_size": len(vec_cfg["word"]["vocabulary"]),
+                "ngram_range": [1, 2],
+                "norm": "l2",
+                "sublinear_tf": True,
+                "stop_words_count": len(vec_cfg["word"].get("stop_words", [])),
+                "idf_min": round(float(word_idf.min()), 6),
+                "idf_max": round(float(word_idf.max()), 6),
+                "idf_mean": round(float(word_idf.mean()), 6),
+            },
+            "char_tfidf": {
+                "analyzer": "char_wb",
+                "vocab_size": len(vec_cfg["char"]["vocabulary"]),
+                "ngram_range": [3, 5],
+                "norm": "l2",
+                "sublinear_tf": True,
+                "idf_min": round(float(char_idf.min()), 6),
+                "idf_max": round(float(char_idf.max()), 6),
+                "idf_mean": round(float(char_idf.mean()), 6),
+            },
+        },
+        "score_calibration": {
+            "type": "sigmoid_binary_complement",
+            "confidence_threshold": CONFIDENCE_THRESHOLD,
+            "margin_threshold": MARGIN_THRESHOLD,
+            "abstain_label": "UNCERTAIN",
+            "abstain_class_id": -1,
+        },
+    }
+    normalization_path = out_dir / "normalization.json"
+    normalization_path.write_text(
+        json.dumps(normalization_doc, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    normalization_sha256 = sha256_file(normalization_path)
+
     preproc_config = {
         "schema_version": SCHEMA_VERSION,
         "model_name": MODEL_NAME,
         "model_version": MODEL_VERSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
         "language": "en",
         "vectorizer_file": "tokenizer/vectorizer_en_v13.json.gz",
         "cleaning": {
@@ -423,6 +504,15 @@ def main() -> None:
             "margin_threshold": MARGIN_THRESHOLD,
             "abstain_label": "UNCERTAIN",
             "abstain_class_id": -1,
+        },
+        "normalization": {
+            "params_file": "normalization.json",
+            "params_sha256": normalization_sha256,
+            "type": "tfidf_l2",
+            "norm": "l2",
+            "sublinear_tf": True,
+            "use_idf": True,
+            "smooth_idf": True,
         },
     }
     preproc_config_path = tokenizer_dir / "config.json"
@@ -521,6 +611,7 @@ def main() -> None:
         "contract_version": CONTRACT_VERSION,
         "model_name": MODEL_NAME,
         "model_version": MODEL_VERSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
         "task": "text_classification",
         "modality": "text",
         "language": "en",
@@ -596,6 +687,13 @@ def main() -> None:
                     "role": "preprocessing_config",
                     "model_sha256": model_sha256,
                 },
+                {
+                    "path": "normalization.json",
+                    "sha256": normalization_sha256,
+                    "size_bytes": normalization_path.stat().st_size,
+                    "role": "normalization_parameters",
+                    "model_sha256": model_sha256,
+                },
             ],
             "golden": {
                 "path": "golden/cases.jsonl",
@@ -658,6 +756,20 @@ def main() -> None:
             "oov_policy": "ignore",
             "max_features_word": model_meta["n_word_features"],
             "max_features_char": model_meta["n_char_features"],
+            "preprocessing_version": PREPROCESSING_VERSION,
+            "normalization_path": "normalization.json",
+        },
+        "normalization": {
+            "preprocessing_version": PREPROCESSING_VERSION,
+            "type": "tfidf_l2",
+            "norm": "l2",
+            "sublinear_tf": True,
+            "use_idf": True,
+            "smooth_idf": True,
+            "lowercase": True,
+            "text_steps": text_steps,
+            "params_file": "normalization.json",
+            "params_sha256": normalization_sha256,
         },
         "tolerance": {
             "atol": ATOL,

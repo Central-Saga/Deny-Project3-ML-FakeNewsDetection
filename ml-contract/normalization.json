@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "preprocessing_version": "1.3.0",
+  "model_name": "fake_news_detection_en_v13",
+  "model_version": "1.3.0",
+  "modality": "text",
+  "language": "en",
+  "text_normalization": {
+    "unicode_normalization": "none",
+    "lowercase": true,
+    "strip_accents": false,
+    "remove_urls": true,
+    "remove_html": true,
+    "remove_reuters": true,
+    "remove_numbers": true,
+    "delete_punctuation": true,
+    "collapse_whitespace": true,
+    "join_title_content_separator": " ",
+    "steps": [
+      "lowercase",
+      "remove_urls",
+      "remove_html",
+      "remove_reuters",
+      "remove_numbers",
+      "delete_punctuation",
+      "collapse_whitespace"
+    ]
+  },
+  "feature_normalization": {
+    "type": "tfidf_l2",
+    "norm": "l2",
+    "sublinear_tf": true,
+    "use_idf": true,
+    "smooth_idf": true,
+    "tokenizer_file": "tokenizer/vectorizer_en_v13.json.gz",
+    "tokenizer_sha256": "99c621b38f5b00243b8f2cc8d35204ca18f7c5c3c21ae981ea97cfa170ca4eaf",
+    "word_tfidf": {
+      "analyzer": "word",
+      "vocab_size": 100000,
+      "ngram_range": [
+        1,
+        2
+      ],
+      "norm": "l2",
+      "sublinear_tf": true,
+      "stop_words_count": 318,
+      "idf_min": 1.334629,
+      "idf_max": 10.729372,
+      "idf_mean": 8.116954
+    },
+    "char_tfidf": {
+      "analyzer": "char_wb",
+      "vocab_size": 50000,
+      "ngram_range": [
+        3,
+        5
+      ],
+      "norm": "l2",
+      "sublinear_tf": true,
+      "idf_min": 1.016843,
+      "idf_max": 9.430089,
+      "idf_mean": 5.130905
+    }
+  },
+  "score_calibration": {
+    "type": "sigmoid_binary_complement",
+    "confidence_threshold": 0.549834,
+    "margin_threshold": 0.2,
+    "abstain_label": "UNCERTAIN",
+    "abstain_class_id": -1
+  }
+}
